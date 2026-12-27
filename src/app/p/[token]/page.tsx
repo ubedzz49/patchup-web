@@ -1,5 +1,6 @@
 "use client";
 import { use, useState } from "react";
+import { CaseName } from "@/components/case-name";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -64,17 +65,19 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
         <LangToggle />
       </div>
       <main className="mx-auto max-w-3xl space-y-6 px-4 pb-16">
-        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl bg-gradient-to-br from-primary to-[#a94f33] p-8 text-primary-foreground shadow-lg">
-          <Heart className="size-8 text-white/80" />
-          <h1 className="mt-4 text-3xl font-semibold" data-testid="party-hello">Namaste, {d.party.name}</h1>
-          <p className="mt-3 text-primary-foreground/90">
+        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[#a94f33] p-8 text-primary-foreground shadow-lg">
+          <div aria-hidden className="aurora-blob -right-16 -top-20 size-64 bg-white/10" />
+          <div aria-hidden className="aurora-blob aurora-delay -bottom-24 left-10 size-56 bg-[#f6dd8f]/20" />
+          <motion.div className="relative inline-block" animate={{ scale: [1, 1.12, 1] }} transition={{ duration: 1.6, repeat: Infinity, repeatDelay: 1.4 }}><Heart className="size-8 text-white/80" /></motion.div>
+          <h1 className="relative mt-4 text-3xl font-semibold" data-testid="party-hello">Namaste, <span className="font-display italic">{d.party.name}</span></h1>
+          <p className="relative mt-3 text-primary-foreground/90">
             {d.case.registeredBy} has asked for a calm, guided conversation with you{d.experts.length ? `, with ${panelWords(d.experts)} present` : ""}. Nobody is judging you. Everyone gets a fair chance to be heard.
           </p>
         </motion.div>
 
         <section className="rounded-3xl border bg-card p-6">
           <div className="text-xs font-medium uppercase tracking-wide text-primary">{catLabel(d.case.category, lang)}</div>
-          <h2 className="mt-1 text-xl font-semibold">{d.case.displayName ?? d.case.title}</h2>
+          <h2 className="mt-1 text-xl font-semibold"><CaseName name={d.case.displayName ?? d.case.title} /></h2>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><CaseCode code={d.case.code} /> <span>“{d.case.title}”</span></p>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{d.case.description}</p>
           {d.experts.length > 0 && (

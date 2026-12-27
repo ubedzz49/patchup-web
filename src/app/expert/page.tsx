@@ -28,11 +28,13 @@ export default function ExpertHome() {
   return (
     <div className="space-y-8">
       <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="rounded-3xl bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),black_25%)] p-8 text-primary-foreground shadow-lg">
-          <p className="text-sm text-primary-foreground/75">{me?.role === "scholar" ? "Scholar" : "Psychologist"} dashboard</p>
-          <h1 className="mt-1 text-3xl font-semibold">{t("hello")}, {me?.name?.split(" ")[0]}</h1>
-          <p className="mt-2 max-w-md text-primary-foreground/85">Today you may help two people find their way back to each other.</p>
-          {e && e.verification === "approved" && <span className="mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium"><BadgeCheck className="size-3.5" /> Verified · visible to families</span>}
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[color-mix(in_oklch,var(--primary),black_25%)] p-8 text-primary-foreground shadow-lg">
+          <div aria-hidden className="aurora-blob -right-16 -top-20 size-64 bg-white/10" />
+          <div aria-hidden className="aurora-blob aurora-delay -bottom-24 left-10 size-56 bg-white/10" />
+          <p className="relative text-sm text-primary-foreground/75">{me?.role === "scholar" ? "Scholar" : "Psychologist"} dashboard</p>
+          <h1 className="relative mt-1 text-3xl font-semibold">{t("hello")}, <span className="font-display italic">{me?.name?.split(" ")[0]}</span></h1>
+          <p className="relative mt-2 max-w-md text-primary-foreground/85">Today you may help two people find their way back to each other.</p>
+          {e && e.verification === "approved" && <span className="relative mt-4 inline-flex items-center gap-1.5 rounded-full bg-white/15 px-3 py-1 text-xs font-medium"><BadgeCheck className="size-3.5" /> Verified · visible to families</span>}
         </motion.div>
         <QuoteCard religion={me?.religion} />
       </div>
