@@ -15,6 +15,7 @@ import { perMin, rupees, when } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/use-now";
 import { CaseCode } from "@/components/case-code";
+import { VerifyCallAdmin, type VerifySummary } from "@/components/verify-call";
 
 const TABS = [
   { id: "verify", label: "Verification", icon: ShieldCheck },
@@ -71,6 +72,8 @@ function Verify() {
   const [open, setOpen] = useState<string | null>(null);
   const now = useNow(60_000);
   const q = useQuery({ queryKey: ["admin-experts", status], queryFn: () => api<{ experts: any[] }>(`/admin/experts?status=${status}`) });
+  const calls = useQuery({ queryKey: ["admin-verify-calls"], enabled: status === "pending", queryFn: () => api<{ queue: any[] }>("/admin/verify-calls"), refetchInterval: 30_000 });
+  const callOf = (id: string) => calls.data?.queue.find((x) => x.expertId === id);
   return (
     <div className="space-y-4">
       <div className="flex gap-2">
@@ -78,15 +81,22 @@ function Verify() {
           <Button key={s} size="sm" variant={status === s ? "default" : "outline"} onClick={() => setStatus(s)} className="capitalize">{s}</Button>
         ))}
       </div>
-      <Table head={["Expert", "Role", "Rate", "Submitted", ""]} empty={q.data?.experts.length === 0}>
+      <Table head={["Expert", "Role", "Rate", "Submitted", ...(status === "pending" ? ["Call"] : []), ""]} empty={q.data?.experts.length === 0}>
         {(q.data?.experts ?? []).map((e) => {
-          const late = e.submittedAt && status === "pending" && now - new Date(e.submittedAt).getTime() > 20 * 3600_000;
+          const c = callOf(e.id);
+          const late = e.submittedAt && status === "pending" && !c?.call && !c?.held && now - new Date(e.submittedAt).getTime() > 20 * 3600_000;
           return (
             <tr key={e.id} data-testid="verify-row">
               <td className={td}><div className="flex items-center gap-3"><Avatar name={e.name ?? "?"} role={e.role} /><div><div className="font-medium">{e.name}</div><div className="text-xs text-muted-foreground">{e.qualification}</div></div></div></td>
               <td className={td}>{e.role === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Psychologist"}</td>
               <td className={td}>{perMin(e.ratePaise)}</td>
-              <td className={td}>{e.submittedAt ? when(e.submittedAt) : "-"}{late && <div className="text-xs font-medium text-destructive">Near 24h limit</div>}</td>
+              <td className={td}>{e.submittedAt ? when(e.submittedAt) : "-"}{late && <div className="text-xs font-medium text-destructive">{c?.overdue ? "Over 24h, book a call" : "Near 24h limit"}</div>}</td>
+              {status === "pending" && (
+                <td className={td} data-testid="verify-call-cell">
+                  {c?.held ? <span className="font-medium text-emerald-700">Call done</span> : c?.call ? <span>Booked · {when(c.call.scheduledAt)}</span> : <span className="text-muted-foreground">Needs a call</span>}
+                  {c && c.noShows > 0 && <div className="text-xs text-destructive">{c.noShows} of 5 missed</div>}
+                </td>
+              )}
               <td className={cn(td, "text-right")}><Button size="sm" variant="outline" onClick={() => setOpen(e.id)} data-testid="verify-open">Review</Button></td>
             </tr>
           );
@@ -101,7 +111,12 @@ function ReviewDialog({ id, onClose }: { id: string | null; onClose: () => void 
   const qc = useQueryClient();
   const [reason, setReason] = useState("");
   const [busy, setBusy] = useState(false);
-  const q = useQuery({ queryKey: ["admin-expert", id], enabled: !!id, queryFn: () => api<{ expert: any; documents: any[] }>(`/admin/experts/${id}`) });
+  const q = useQuery({ queryKey: ["admin-expert", id], enabled: !!id, queryFn: () => api<{ expert: any; documents: any[]; verifyCall: VerifySummary }>(`/admin/experts/${id}`) });
+  const refresh = () => {
+    q.refetch();
+    qc.invalidateQueries({ queryKey: ["admin-verify-calls"] });
+    qc.invalidateQueries({ queryKey: ["admin-experts"] });
+  };
   async function decide(approve: boolean) {
     setBusy(true);
     try {
@@ -148,6 +163,7 @@ function ReviewDialog({ id, onClose }: { id: string | null; onClose: () => void 
                 ))}
               </ul>
             </div>
+            {e.verification === "pending" && <VerifyCallAdmin expertId={e.id} summary={q.data!.verifyCall} onChange={refresh} />}
             {e.verification === "pending" && (
               <Textarea placeholder="Reason, if you send it back (the expert sees this)" value={reason} onChange={(ev) => setReason(ev.target.value)} data-testid="reject-reason" />
             )}
@@ -156,7 +172,7 @@ function ReviewDialog({ id, onClose }: { id: string | null; onClose: () => void 
         {e?.verification === "pending" && (
           <DialogFooter>
             <Button variant="outline" disabled={busy || !reason.trim()} onClick={() => decide(false)} data-testid="reject">Send back</Button>
-            <Button disabled={busy} onClick={() => decide(true)} data-testid="approve"><BadgeCheck className="size-4" /> Approve</Button>
+            <Button disabled={busy || !q.data?.verifyCall.held} title={q.data?.verifyCall.held ? undefined : "Have the verification call first"} onClick={() => decide(true)} data-testid="approve"><BadgeCheck className="size-4" /> Approve</Button>
           </DialogFooter>
         )}
       </DialogContent>

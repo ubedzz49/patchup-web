@@ -81,7 +81,7 @@ export const COPY = {
   unresolvedTitle: { en: "Not every door opens the first time. You still showed up, and that matters.", hi: "हर दरवाज़ा पहली बार में नहीं खुलता। फिर भी आप आए, और यह मायने रखता है।" },
 
   // expert
-  expertPending: { en: "Thank you for offering your time to heal families. We verify every profile within 24 hours.", hi: "परिवारों को जोड़ने के लिए अपना समय देने का शुक्रिया। हम हर प्रोफ़ाइल 24 घंटे में जाँचते हैं।" },
+  expertPending: { en: "Thank you for offering your time to mend families. One short call with our team, and you're ready to help.", hi: "परिवारों को जोड़ने के लिए अपना समय देने का शुक्रिया। हमारी टीम के साथ एक छोटी सी कॉल, और आप मदद के लिए तैयार हैं।" },
   invitations: { en: "Invitations", hi: "न्योते" },
   activeCases: { en: "Active cases", hi: "चालू केस" },
   accept: { en: "Accept case", hi: "केस स्वीकार करें" },
