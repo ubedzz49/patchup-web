@@ -23,7 +23,7 @@ function wsUrl(serverUrl: string) {
   return `${proto}://${window.location.host}${serverUrl}`;
 }
 
-export function CallRoom({ ticket, onLeave, onEnd, onStop, quote }: { ticket: JoinTicket; onLeave: () => void; onEnd?: () => Promise<void>; onStop?: (reason: string, details: string) => Promise<void>; quote?: string }) {
+export function CallRoom({ ticket, onLeave, onEnd, onStop, quote, recorded = true }: { ticket: JoinTicket; onLeave: () => void; onEnd?: () => Promise<void>; onStop?: (reason: string, details: string) => Promise<void>; quote?: string; recorded?: boolean }) {
   const [elapsed, setElapsed] = useState(0);
   const [stopping, setStopping] = useState(false);
   const [ending, setEnding] = useState(false);
@@ -41,9 +41,11 @@ export function CallRoom({ ticket, onLeave, onEnd, onStop, quote }: { ticket: Jo
   return createPortal(
     <div className="fixed inset-0 z-[100] flex flex-col bg-[#14110f]" data-lk-theme="default" data-testid="call-room">
       <div className="flex items-center gap-3 border-b border-white/10 px-4 py-3 text-white">
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 px-2 py-0.5 text-xs font-medium text-red-300">
-          <Circle className="size-2 fill-red-400 text-red-400" /> Recording
-        </span>
+        {recorded && (
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-red-500/20 px-2 py-0.5 text-xs font-medium text-red-300">
+            <Circle className="size-2 fill-red-400 text-red-400" /> Recording
+          </span>
+        )}
         <div className="min-w-0">
           <div className="truncate text-sm font-semibold">{ticket.label}</div>
           {quote && <div className="hidden truncate text-xs text-white/60 sm:block">{quote}</div>}

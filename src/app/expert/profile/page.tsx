@@ -41,7 +41,7 @@ export default function ExpertProfile() {
     setBusy(true);
     try {
       await api("/experts/me", { method: "PUT", body: { ...form, headline: form.headline.trim(), bio: form.bio.trim(), qualification: form.qualification.trim(), religion: me?.role === "scholar" ? form.religion : undefined } });
-      toast.success(e?.verification === "approved" ? "Profile updated" : "Sent for review. We verify within 24 hours.");
+      toast.success(e?.verification === "approved" ? "Profile updated" : "Sent for review. We'll text you a time for a short call with our team.");
       qc.invalidateQueries({ queryKey: ["expert-me"] });
     } catch (err) {
       toast.error((err as ApiError).message);

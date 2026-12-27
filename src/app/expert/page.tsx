@@ -12,10 +12,11 @@ import { api } from "@/lib/api";
 import { rupees, when } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { CaseCode } from "@/components/case-code";
+import { VerifyCallExpert, type VerifySummary } from "@/components/verify-call";
 
 export default function ExpertHome() {
   const { me, t, lang } = useSession();
-  const prof = useQuery({ queryKey: ["expert-me"], queryFn: () => api<{ expert: any; documents: any[] }>("/experts/me") });
+  const prof = useQuery({ queryKey: ["expert-me"], queryFn: () => api<{ expert: any; documents: any[]; verifyCall: VerifySummary }>("/experts/me"), refetchInterval: (q) => (q.state.data?.expert.verification === "pending" ? 30_000 : false) });
   const cases = useQuery({ queryKey: ["cases"], queryFn: () => api<{ cases: any[] }>("/cases"), refetchInterval: 15000 });
   const pay = useQuery({ queryKey: ["payouts"], queryFn: () => api<{ payouts: any[]; totalEarnedPaise: number; onHoldPaise: number }>("/payouts/me") });
   const e = prof.data?.expert;
@@ -37,7 +38,7 @@ export default function ExpertHome() {
       </div>
 
       {e && e.verification !== "approved" && (
-        <div className="flex flex-col gap-4 rounded-3xl border-2 border-amber-300/70 bg-amber-50 p-6 sm:flex-row sm:items-center" data-testid="verification-banner">
+        <div className="flex flex-col gap-4 rounded-3xl border-2 border-amber-300/70 bg-amber-50 p-6 sm:flex-row sm:flex-wrap sm:items-center" data-testid="verification-banner">
           {e.verification === "pending" ? <Clock3 className="size-8 shrink-0 text-amber-700" /> : <AlertCircle className="size-8 shrink-0 text-amber-700" />}
           <div className="flex-1">
             <div className="font-semibold text-amber-950">
@@ -46,6 +47,9 @@ export default function ExpertHome() {
             <p className="text-sm text-amber-900/80">{e.verification === "rejected" ? prof.data?.expert.rejectionReason : e.verification === "pending" ? t("expertPending") : "Add your qualifications, languages, the kinds of cases you help with, and your rate."}</p>
           </div>
           {e.verification !== "pending" && <ButtonLink href="/expert/profile">Open profile</ButtonLink>}
+          {e.verification === "pending" && prof.data?.verifyCall && (
+            <div className="w-full sm:basis-full"><VerifyCallExpert summary={prof.data.verifyCall} onChange={() => prof.refetch()} /></div>
+          )}
         </div>
       )}
 
