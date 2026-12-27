@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { PhoneIncoming, MessageCircle, Quote, Star, BadgeCheck, Banknote, CalendarPlus, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, PhoneCall, PhoneMissed, ShieldCheck, Users } from "lucide-react";
+import { BarChart3, PhoneIncoming, MessageCircle, Quote, Star, BadgeCheck, Banknote, CalendarPlus, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, PhoneCall, PhoneMissed, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +17,7 @@ import { useNow } from "@/lib/use-now";
 import { CaseCode } from "@/components/case-code";
 import { VerifyCallAdmin, type VerifySummary } from "@/components/verify-call";
 import { VoiceRecorder } from "@/components/voice-recorder";
+import { AnalyticsTab } from "@/components/analytics";
 
 const TABS = [
   { id: "verify", label: "Verification", icon: ShieldCheck },
@@ -27,6 +28,7 @@ const TABS = [
   { id: "testimonials", label: "Testimonials", icon: Quote },
   { id: "users", label: "Users", icon: Users },
   { id: "money", label: "Money", icon: Banknote },
+  { id: "analytics", label: "Analytics", icon: BarChart3 },
   { id: "sms", label: "SMS outbox", icon: MessageSquare },
 ] as const;
 
@@ -54,6 +56,7 @@ export default function AdminPage() {
       {tab === "testimonials" && <TestimonialsTab />}
       {tab === "users" && <UsersTab />}
       {tab === "money" && <Money />}
+      {tab === "analytics" && <AnalyticsTab />}
       {tab === "sms" && <Sms />}
     </div>
   );

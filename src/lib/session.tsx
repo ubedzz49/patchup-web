@@ -11,7 +11,7 @@ export interface Me {
   name: string | null;
   role: Role;
   religion: string | null;
-  language: "en" | "hi" | "ur";
+  language: string;
   gender: string | null;
   needsOnboarding: boolean;
 }

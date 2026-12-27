@@ -155,6 +155,14 @@ export const LANGUAGES = [
   { id: "en", label: "English" },
   { id: "hi", label: "हिन्दी Hindi" },
   { id: "ur", label: "اردو Urdu" },
+  { id: "bn", label: "বাংলা Bengali" },
+  { id: "mr", label: "मराठी Marathi" },
+  { id: "gu", label: "ગુજરાતી Gujarati" },
+  { id: "pa", label: "ਪੰਜਾਬੀ Punjabi" },
+  { id: "ta", label: "தமிழ் Tamil" },
+  { id: "te", label: "తెలుగు Telugu" },
+  { id: "kn", label: "ಕನ್ನಡ Kannada" },
+  { id: "ml", label: "മലയാളം Malayalam" },
 ];
 export const langLabel = (id: string) => LANGUAGES.find((l) => l.id === id)?.label ?? id;
 
@@ -164,3 +172,6 @@ export const HELP_NUMBERS = [
   { n: "1098", what: { en: "Child helpline", hi: "चाइल्ड हेल्पलाइन", ur: "بچوں کی ہیلپ لائن" } },
   { n: "14416", what: { en: "Tele-MANAS mental health support", hi: "टेली-मानस मानसिक स्वास्थ्य", ur: "ٹیلی مانس ذہنی صحت مدد" } },
 ];
+
+// same rule as case-service's plan: family sittings run 60 minutes for two people, 15 more per extra person
+export const jointMinutes = (people: number) => 60 + 15 * Math.max(0, people - 2);

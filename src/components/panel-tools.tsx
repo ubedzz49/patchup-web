@@ -5,7 +5,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { Check, FileDown, Handshake, HeartHandshake, Loader2, NotebookPen, Plus, Quote, ScrollText, Sprout, Star, Trash2, UserRoundPlus, X } from "lucide-react";
+import { Check, FileDown, Handshake, HeartHandshake, Loader2, NotebookPen, Plus, Quote, ScrollText, Sparkles, Sprout, Star, Trash2, UserRoundPlus, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -263,8 +263,46 @@ function printNote(caseName: string, n: NonNullable<Understanding["note"]>, acks
 // ---------------------------------------------------------------------------------- panel notes
 interface Note { sittingId: string; expertId: string; expertName: string; expertKind: string; body: string; updatedAt: string }
 
+interface AiNote {
+  sittingId: string;
+  status: "working" | "done" | "empty";
+  transcript: string | null;
+  summary: string | null;
+  updatedAt: string;
+}
+
+// the AI draft of one sitting: a summary to start from, the transcript one tap away. Private to
+// the panel and deleted with the recordings, so anything worth keeping goes into a panel note
+function AiDraft({ note, enabled, canCopy, onCopy }: { note?: AiNote; enabled: boolean; canCopy: boolean; onCopy: (text: string) => void }) {
+  const [open, setOpen] = useState(false);
+  if (!enabled) return null;
+  if (!note || note.status === "working")
+    return (
+      <div className="flex items-center gap-2 rounded-xl border border-dashed p-3 text-xs text-muted-foreground" data-testid="ai-draft-pending">
+        <Sparkles className="size-3.5 text-primary" /> {note ? "Writing the AI summary of this sitting…" : "The AI summary appears here a few minutes after a recorded sitting."}
+      </div>
+    );
+  if (note.status === "empty")
+    return <div className="rounded-xl border border-dashed p-3 text-xs text-muted-foreground" data-testid="ai-draft-empty"><Sparkles className="mr-1 inline size-3.5 text-primary" />Too little was said in this sitting for an AI summary.</div>;
+  return (
+    <div className="rounded-xl border border-primary/20 bg-primary/5 p-3 text-sm" data-testid="ai-draft">
+      <div className="mb-1.5 flex items-center gap-2 text-xs font-semibold text-primary">
+        <Sparkles className="size-3.5" /> AI summary · a draft, check it against what you heard
+      </div>
+      <div className="whitespace-pre-wrap leading-relaxed" data-testid="ai-summary">{note.summary}</div>
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-xs">
+        {canCopy && <button className="font-medium text-primary underline-offset-2 hover:underline" onClick={() => onCopy(note.summary ?? "")} data-testid="ai-copy">Start my note from this</button>}
+        {note.transcript && <button className="text-muted-foreground underline-offset-2 hover:underline" onClick={() => setOpen((o) => !o)} data-testid="ai-transcript-toggle">{open ? "Hide transcript" : "Read the transcript"}</button>}
+        <span className="ml-auto text-muted-foreground">Deleted with the recordings</span>
+      </div>
+      {open && <pre className="mt-2 max-h-72 overflow-auto whitespace-pre-wrap rounded-lg bg-background p-3 font-sans text-xs leading-relaxed" data-testid="ai-transcript">{note.transcript}</pre>}
+    </div>
+  );
+}
+
 export function PanelNotes({ caseId, sittings, meId }: { caseId: string; sittings: { id: string; label: string; status: string; expertIds: string[] }[]; meId: string }) {
   const q = useQuery({ queryKey: ["notes", caseId], queryFn: () => api<{ notes: Note[] }>(`/cases/${caseId}/notes`), refetchInterval: 15000 });
+  const aiQ = useQuery({ queryKey: ["ai-notes", caseId], queryFn: () => api<{ enabled: boolean; notes: AiNote[] }>(`/cases/${caseId}/ai-notes`), refetchInterval: 15000 });
   const [editing, setEditing] = useState<string | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
@@ -302,6 +340,7 @@ export function PanelNotes({ caseId, sittings, meId }: { caseId: string; sitting
           return (
             <li key={s.id} className="space-y-2">
               <div className="text-xs font-medium text-muted-foreground">{s.label}</div>
+              <AiDraft note={aiQ.data?.notes.find((n) => n.sittingId === s.id)} enabled={!!aiQ.data?.enabled} canCopy={canWrite} onCopy={(t) => { setText((mine?.body ? mine.body + "\n\n" : "") + t); setEditing(s.id); }} />
               {here.map((n) => (
                 <div key={n.expertId} className="rounded-xl bg-muted/60 p-3 text-sm" data-testid="panel-note">
                   <div className="whitespace-pre-wrap">{n.body}</div>

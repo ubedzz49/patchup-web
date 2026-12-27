@@ -5,7 +5,7 @@ import { useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import * as Icons from "lucide-react";
-import { ArrowLeft, ArrowRight, Check, HeartHandshake, Loader2, ShieldAlert, ShieldCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, HeartHandshake, Loader2, ShieldAlert, ShieldCheck, Trash2, UserPlus } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,7 +16,7 @@ import { Chip } from "@/components/chip";
 import { VoiceRecorder } from "@/components/voice-recorder";
 import { ExpertCard, ExpertProfileDialog, type Expert } from "@/components/expert-card";
 import { HelpNumbers } from "@/components/help-numbers";
-import { CATEGORIES, LANGUAGES, RELIGIONS, SCHOLAR_RELIGIONS, religionLabel } from "@/content/catalog";
+import { CATEGORIES, LANGUAGES, RELIGIONS, SCHOLAR_RELIGIONS, jointMinutes, religionLabel } from "@/content/catalog";
 import { api, ApiError, putFile } from "@/lib/api";
 import { rupees } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -98,9 +98,14 @@ export default function NewCase() {
     const n = effectiveParties.length;
     const all = rate(p) + sch.reduce((s, e) => s + rate(e), 0);
     const ones = sch.length ? n * 15 * rate(p) + n * 15 * (sch.length ? sch.reduce((s, e) => s + rate(e), 0) / sch.length : 0) : n * 30 * rate(p);
-    return Math.round(ones + 3 * 60 * all + 2 * n * 15 * all);
+    // family sittings run 60 minutes for two people, 15 more for each extra person
+    return Math.round(ones + 3 * jointMinutes(n) * all + 2 * n * 15 * all);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [psych, scholars, allExperts.length, effectiveParties.length]);
+
+  const MAX_PEOPLE = 4;
+  const addPerson = () => setParties((ps) => (ps.length < MAX_PEOPLE ? [...ps, { name: "", relation: "", phone: "", language: "en", religion: "" }] : ps));
+  const removePerson = (i: number) => setParties((ps) => (ps.length > 2 ? ps.filter((_, j) => j !== i) : ps));
 
   function canNext(): boolean {
     if (step === 0) return Object.values(screening).every((v) => v !== null);
@@ -296,8 +301,13 @@ export default function NewCase() {
                 return (
                   <div key={i} className="rounded-2xl border bg-card p-5" data-testid={`party-${i}`}>
                     <div className="mb-4 flex items-center gap-2">
-                      <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{((mine ? me?.name : p.name)?.trim()[0] ?? String.fromCharCode(65 + i)).toUpperCase()}</span>
-                      <span className="font-semibold">{mine ? "You" : p.name.trim().split(/\s+/)[0] || `Person ${String.fromCharCode(65 + i)}`}</span>
+                      <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{((mine ? me?.name : p.name)?.trim()[0] ?? String(i + 1)).toUpperCase()}</span>
+                      <span className="font-semibold">{mine ? "You" : p.name.trim().split(/\s+/)[0] || `Person ${i + 1}`}</span>
+                      {i >= 2 && (
+                        <Button variant="ghost" size="sm" className="ml-auto text-muted-foreground" onClick={() => removePerson(i)} data-testid={`party-${i}-remove`}>
+                          <Trash2 className="size-4" /> Remove
+                        </Button>
+                      )}
                     </div>
                     <div className="grid gap-4 sm:grid-cols-3">
                       <div className="space-y-2">
@@ -317,7 +327,11 @@ export default function NewCase() {
                       <div className="space-y-2">
                         <Label>Language</Label>
                         <div className="flex flex-wrap gap-2">
-                          {LANGUAGES.map((l) => <Chip key={l.id} active={p.language === l.id} onClick={() => set({ language: l.id })}>{l.label}</Chip>)}
+                          {LANGUAGES.slice(0, 3).map((l) => <Chip key={l.id} active={p.language === l.id} onClick={() => set({ language: l.id })}>{l.label}</Chip>)}
+                          <select aria-label="More languages" className={cn("h-9 rounded-full border px-3 text-sm", LANGUAGES.slice(3).some((l) => l.id === p.language) ? "border-primary bg-primary text-primary-foreground" : "bg-card")} value={LANGUAGES.slice(3).some((l) => l.id === p.language) ? p.language : ""} onChange={(e) => e.target.value && set({ language: e.target.value })} data-testid={`party-${i}-more-lang`}>
+                            <option value="">More languages…</option>
+                            {LANGUAGES.slice(3).map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
+                          </select>
                         </div>
                       </div>
                       <div className="space-y-2">
@@ -331,6 +345,14 @@ export default function NewCase() {
                   </div>
                 );
               })}
+              {parties.length < MAX_PEOPLE ? (
+                <button type="button" onClick={addPerson} className="flex w-full items-center justify-center gap-2 rounded-2xl border border-dashed bg-card p-4 text-sm font-medium text-primary transition hover:border-primary/50" data-testid="add-person">
+                  <UserPlus className="size-4" /> Add another person <span className="font-normal text-muted-foreground">(up to {MAX_PEOPLE}, for example three brothers and a sister)</span>
+                </button>
+              ) : (
+                <p className="text-center text-xs text-muted-foreground">Four people is the most one case can hold, so every voice gets heard.</p>
+              )}
+              {parties.length > 2 && <p className="-mt-3 text-center text-xs text-muted-foreground" data-testid="group-note">With {parties.length} people, each family sitting runs {jointMinutes(parties.length)} minutes, and everyone gets their own one-on-ones and check-ins.</p>}
               <div className="rounded-2xl border border-dashed bg-card p-5" data-testid="mediator-block">
                 <div className="flex items-center justify-between gap-4">
                   <div>
