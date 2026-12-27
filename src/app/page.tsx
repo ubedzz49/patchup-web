@@ -1,5 +1,9 @@
 "use client";
 import { Testimonials } from "@/components/panel-tools";
+import { Faq, GentleWays } from "@/components/reach";
+import { InstallButton } from "@/components/pwa";
+import { CATEGORIES } from "@/content/catalog";
+import { DISPUTES } from "@/content/disputes";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, BookOpen, Brain, CalendarCheck, HandHeart, Lock, MessageCircleHeart, PhoneCall, ShieldCheck, UserRound, Users, Video } from "lucide-react";
@@ -31,22 +35,23 @@ const SITTINGS = [
 ];
 
 export default function Landing() {
-  const { me, t } = useSession();
+  const { me, t, lang } = useSession();
   const startHref = me ? (me.role === "user" ? "/app/cases/new" : homeFor(me.role)) : "/login?next=/app/cases/new";
 
   return (
     <div className="grain min-h-dvh">
       <header className="sticky top-0 z-40 border-b border-transparent bg-background/80 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-4 px-4">
-          <Wordmark />
+          <Wordmark compact />
           <nav className="ml-6 hidden gap-5 text-sm text-muted-foreground md:flex">
             <a href="#how" className="hover:text-foreground">{t("howItWorks")}</a>
             <a href="#panel" className="hover:text-foreground">Your panel</a>
             <a href="#pricing" className="hover:text-foreground">Pricing</a>
             <a href="#safety" className="hover:text-foreground">Safety</a>
+            <a href="#faq" className="hover:text-foreground">FAQ</a>
           </nav>
           <div className="ml-auto flex items-center gap-2">
-            <LangToggle className="hidden sm:inline-flex" />
+            <LangToggle />
             {me ? (
               <ButtonLink href={homeFor(me.role)} size="lg">Open Patch Up</ButtonLink>
             ) : (
@@ -69,7 +74,7 @@ export default function Landing() {
             <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">{t("heroSub")}</p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href={startHref} size="lg" className="h-12 rounded-full px-6 text-base" data-testid="hero-start">
-                {t("startCase")} <ArrowRight className="size-4" />
+                {t("startCase")} <ArrowRight className="size-4 rtl:rotate-180" />
               </ButtonLink>
               <ButtonLink href="#how" variant="outline" size="lg" className="h-12 rounded-full px-6 text-base">
                 {t("howItWorks")}
@@ -83,12 +88,12 @@ export default function Landing() {
           </motion.div>
 
           <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15 }} className="relative">
-            <div className="rounded-[2rem] border bg-card p-6 shadow-xl shadow-primary/5">
+            <div dir="ltr" className="rounded-[2rem] border bg-card p-6 shadow-xl shadow-primary/5">
               <div className="flex items-center gap-3">
                 <div className="flex -space-x-3">
                   {["bg-[#2f7d6d]", "bg-[#2e3a87]", "bg-primary"].map((c, i) => (
                     <span key={i} className={`grid size-11 place-items-center rounded-full border-2 border-card text-sm font-semibold text-white ${c}`}>
-                      {["C", "S", "You"][i]}
+                      {["P", "S", "You"][i]}
                     </span>
                   ))}
                 </div>
@@ -120,6 +125,19 @@ export default function Landing() {
           <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">Patch Up is for the matters that can still be solved by talking: before lawyers, before years of silence.</p>
         </motion.div>
         <StoryStrip />
+      </section>
+
+      {/* every kind of disagreement has its own page */}
+      <section id="types" className="mx-auto max-w-6xl px-4 pb-16">
+        <motion.h2 {...fade} className="text-center text-2xl font-semibold md:text-3xl">What families bring to Patch Up</motion.h2>
+        <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {CATEGORIES.filter((c) => DISPUTES[c.id]).map((c) => (
+            <Link key={c.id} href={`/help/${c.id}`} data-testid={`type-${c.id}`} className="group rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm">
+              <div className="font-medium">{c.label[lang]}</div>
+              <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{DISPUTES[c.id].title}</div>
+            </Link>
+          ))}
+        </div>
       </section>
 
       {/* how */}
@@ -178,7 +196,7 @@ export default function Landing() {
             const q = QUOTES[r][0];
             return (
               <figure key={r} className="rounded-2xl border bg-card p-4">
-                <blockquote className="text-sm leading-relaxed">“{q.meaning}”</blockquote>
+                <blockquote dir="ltr" className="text-sm leading-relaxed">“{q.meaning}”</blockquote>
                 <figcaption className="mt-2 text-xs font-medium text-primary">{q.ref}</figcaption>
               </figure>
             );
@@ -186,13 +204,14 @@ export default function Landing() {
         </motion.div>
       </section>
 
-      {/* pricing */}
+      {/* in families' own words */}
       <section id="words" className="mx-auto max-w-6xl px-4 pb-20">
         <h2 className="text-center text-3xl font-semibold">In families&apos; own words</h2>
         <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted-foreground">Left anonymously after their case closed. We never show names.</p>
         <div className="mt-8"><Testimonials limit={6} showExpert /></div>
       </section>
 
+      {/* pricing */}
       <section id="pricing" className="bg-card/60 py-20">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-2">
           <motion.div {...fade}>
@@ -225,6 +244,8 @@ export default function Landing() {
         </div>
       </section>
 
+      <GentleWays />
+
       {/* safety */}
       <section id="safety" className="mx-auto max-w-6xl px-4 py-20">
         <motion.div {...fade} className="grid gap-8 rounded-3xl border bg-card p-8 md:grid-cols-2">
@@ -240,14 +261,19 @@ export default function Landing() {
         </motion.div>
       </section>
 
+      <Faq />
+
       {/* cta */}
       <section className="px-4 pb-20">
         <motion.div {...fade} className="mx-auto max-w-4xl rounded-[2rem] bg-primary px-8 py-14 text-center text-primary-foreground shadow-xl shadow-primary/20">
           <h2 className="text-3xl font-semibold md:text-4xl">{t("tagline")}</h2>
           <p className="mx-auto mt-3 max-w-xl text-primary-foreground/85">It takes about five minutes to start. Your panel usually replies within a day.</p>
-          <ButtonLink href={startHref} size="lg" variant="secondary" className="mt-8 h-12 rounded-full px-7 text-base">
-            {t("startCase")} <ArrowRight className="size-4" />
-          </ButtonLink>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            <ButtonLink href={startHref} size="lg" variant="secondary" className="h-12 rounded-full px-7 text-base">
+              {t("startCase")} <ArrowRight className="size-4 rtl:rotate-180" />
+            </ButtonLink>
+            <InstallButton className="h-12 rounded-full border-white/40 bg-transparent px-6 text-primary-foreground hover:bg-white/10" />
+          </div>
         </motion.div>
       </section>
 
@@ -260,7 +286,7 @@ export default function Landing() {
           <div className="flex gap-10 text-sm">
             <div className="space-y-2">
               <div className="font-semibold">Join us</div>
-              <Link href="/login?as=psychologist" className="block text-muted-foreground hover:text-foreground">Counsellors</Link>
+              <Link href="/login?as=psychologist" className="block text-muted-foreground hover:text-foreground">Psychologists</Link>
               <Link href="/login?as=scholar" className="block text-muted-foreground hover:text-foreground">Scholars</Link>
             </div>
             <div className="space-y-2">

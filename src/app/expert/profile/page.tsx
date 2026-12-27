@@ -1,4 +1,5 @@
 "use client";
+import { WhatsAppToggle } from "@/components/reach";
 import { useEffect, useRef, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
@@ -81,6 +82,7 @@ export default function ExpertProfile() {
         </div>
       </div>
 
+      <WhatsAppToggle source="/whatsapp" />
       <section className="space-y-5 rounded-3xl border bg-card p-6">
         <div className="space-y-2">
           <Label>One line about you</Label>

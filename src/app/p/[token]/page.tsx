@@ -18,6 +18,7 @@ import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/use-now";
 import { CaseCode } from "@/components/case-code";
 import { BoardCard, UnderstandingCard } from "@/components/panel-tools";
+import { WhatsAppToggle } from "@/components/reach";
 
 export default function PartyPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -121,6 +122,7 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
             <BoardCard source={`/public/party/${token}/board`} tickPath={(item) => `/public/party/${token}/board/${item}/done`} canAdd={false} parties={d.parties} myPartyId={d.party.id} tickAny={false} active={d.case.status === "active"} auth={false} />
           </>
         )}
+        {d.case.status === "active" && <WhatsAppToggle source={`/public/party/${token}/whatsapp`} auth={false} />}
         <RecordingsCard source={`/public/party/${token}/recordings`} viewer={d.party.name} />
         <QuoteCard religion={null} />
         <p className="text-center text-xs text-muted-foreground">Sittings are recorded for everyone&apos;s safety. Patch Up is not legal mediation or medical care. In an emergency call 112.</p>

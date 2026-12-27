@@ -1,4 +1,5 @@
 "use client";
+import { type Lang } from "@/content/catalog";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, tokenStore } from "./api";
@@ -19,8 +20,8 @@ interface Session {
   token: string | null;
   me: Me | null;
   loading: boolean;
-  lang: "en" | "hi";
-  setLang: (l: "en" | "hi") => void;
+  lang: Lang;
+  setLang: (l: Lang) => void;
   t: (k: CopyKey) => string;
   signIn: (token: string) => void;
   signOut: () => void;
@@ -29,9 +30,10 @@ interface Session {
 
 const Ctx = createContext<Session | null>(null);
 
-function readLang(): "en" | "hi" {
+function readLang(): Lang {
   try {
-    return localStorage.getItem("patchup.lang") === "hi" ? "hi" : "en";
+    const l = localStorage.getItem("patchup.lang");
+    return l === "hi" || l === "ur" ? l : "en";
   } catch {
     return "en";
   }
@@ -41,7 +43,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient();
   const [token, setToken] = useState<string | null>(null);
   const [ready, setReady] = useState(false);
-  const [lang, setLangState] = useState<"en" | "hi">("en");
+  const [lang, setLangState] = useState<Lang>("en");
 
   useEffect(() => {
     setToken(tokenStore.get());
@@ -66,9 +68,11 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
   }, [me?.role]);
   useEffect(() => {
     document.documentElement.lang = lang;
+    // Urdu reads right to left: the whole layout flips
+    document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
   }, [lang]);
 
-  const setLang = useCallback((l: "en" | "hi") => {
+  const setLang = useCallback((l: Lang) => {
     setLangState(l);
     try {
       localStorage.setItem("patchup.lang", l);

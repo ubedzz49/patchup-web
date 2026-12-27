@@ -182,6 +182,15 @@
   [lang="hi"] body {
     font-family: var(--font-deva), var(--font-sans), sans-serif;
   }
+  /* Urdu: Nastaliq needs room above and below each line */
+  [lang="ur"] body, [lang="ur"] h1, [lang="ur"] h2, [lang="ur"] h3, [lang="ur"] .font-heading {
+    font-family: var(--font-urdu), var(--font-sans), serif;
+    letter-spacing: 0;
+  }
+  [lang="ur"] body { line-height: 2; }
+  /* beats the tight leading utilities on headings: Nastaliq's tall ascenders would overlap */
+  [lang="ur"] :is(h1, h2, h3) { line-height: 1.9 !important; }
+  [lang="ur"] h1 { font-size: min(3rem, 9vw) !important; }
 }
 
 /* soft paper grain for the warm public pages */
