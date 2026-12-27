@@ -18,16 +18,16 @@ import { homeFor, useSession } from "@/lib/session";
 const fade = { initial: { opacity: 0, y: 18 }, whileInView: { opacity: 1, y: 0 }, viewport: { once: true }, transition: { duration: 0.6 } };
 
 const JOURNEY = [
-  { icon: MessageCircleHeart, title: "Tell us what's happening", body: "One person fills a short, private form for everyone, and can record a voice note instead of typing. A few safety questions come first." },
+  { icon: MessageCircleHeart, title: "Tell us what's happening", body: "One person fills a short, private form for everyone (up to four people in one case), and can record a voice note instead of typing. A few safety questions come first." },
   { icon: Users, title: "Choose your panel", body: "A verified psychologist, and if you wish a scholar of your faith. See each one's languages, experience and how many cases they've helped resolve." },
-  { icon: CalendarCheck, title: "Pick times together", body: "You suggest times, the panel picks what suits them. Everyone gets an SMS with the date and a link. No app needed." },
+  { icon: CalendarCheck, title: "Pick times together", body: "We show times when your whole panel is free; you pick a few, they confirm. Everyone gets an SMS with the date and a link. No app needed." },
   { icon: Video, title: "Talk, step by step", body: "Short one-to-one sittings so each person is heard, then three guided family sittings within 30 days: Listening, Understanding, Mending. Small homework in between." },
 ];
 
 const SITTINGS = [
   { t: "15 min", what: "Each person alone with the scholar" },
   { t: "15 min", what: "Each person alone with the psychologist" },
-  { t: "60 min", what: "Family sitting 1 · Listening: everyone together" },
+  { t: "60 min", what: "Family sitting 1 · Listening: everyone together (75 or 90 min for three or four people)" },
   { t: "15 min", what: "Check-in with each person" },
   { t: "60 min", what: "Family sitting 2 · Understanding" },
   { t: "15 min", what: "Check-in with each person" },

@@ -156,7 +156,9 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Can someone we both respect sit in?", a: "Yes. You can add a trusted elder or friend as a mediator. They join the panel prep and the family sittings for free, without an account, and get an SMS before each one." },
   { q: "What kinds of disputes can't you take?", a: "Anything involving violence, threats, abuse, dowry demands, harassment, self-harm, or a matter already in court. These need protection, not a conversation. We'll show you helplines straight away." },
   { q: "How long does it take?", a: "Everything happens within 30 days: short one-to-ones, then three family sittings called Listening, Understanding and Mending. If things settle sooner, you can close the case after any family sitting." },
-  { q: "Which languages do you support?", a: "The app works in English, Hindi and Urdu. Experts list the languages they speak, so you can choose a panel that talks the way your family does." },
+  { q: "Which languages do you support?", a: "Sittings can be held in eleven languages: English, Hindi, Urdu, Bengali, Marathi, Gujarati, Punjabi, Tamil, Telugu, Kannada and Malayalam. Experts list the ones they speak, so you can choose a panel that talks the way your family does. The website itself is in English, Hindi and Urdu." },
+  { q: "Can more than two people be in one case?", a: "Yes, up to four. Three brothers and a sister dividing a house, or a couple and both mothers: everyone gets their own one-on-ones and check-ins, and the family sittings run a little longer (75 minutes for three people, 90 for four) so every voice is heard." },
+  { q: "Does an AI listen to our sittings?", a: "Only to help your panel take notes. After a sitting, the recording is turned into a transcript and a short summary that only your psychologist and scholar can see. They check it against what they heard; nobody else reads it, and it is deleted with the recordings, three days after the last sitting." },
 ];
 
 export function Faq() {

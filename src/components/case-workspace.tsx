@@ -481,6 +481,14 @@ function ProposeDialog({ caseId, sitting, deadline, reschedule, onClose, onDone 
     return [toLocalInput(base)];
   });
   const [busy, setBusy] = useState(false);
+  // v5: times when every expert in this sitting is free (from their weekly hours)
+  const sq = useQuery({ queryKey: ["suggest", sitting.id], queryFn: () => api<{ slots: string[]; unset: string[] }>(`/cases/${caseId}/sittings/${sitting.id}/suggestions`) });
+  const [touched, setTouched] = useState(false);
+  function pickSlot(iso: string) {
+    const v = toLocalInput(new Date(iso));
+    setTimes((ts) => (ts.includes(v) ? ts.filter((x) => x !== v) : !touched && ts.length === 1 ? [v] : ts.length < 5 ? [...ts, v] : ts));
+    setTouched(true);
+  }
   return (
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
@@ -492,10 +500,21 @@ function ProposeDialog({ caseId, sitting, deadline, reschedule, onClose, onDone 
               : <>{sitting.label} · {sitting.minutes} minutes. Suggest up to five times; the panel will tick the ones that suit them. Before {when(deadline)}.</>}
           </DialogDescription>
         </DialogHeader>
+        {(sq.data?.slots.length ?? 0) > 0 && (
+          <div className="rounded-2xl bg-accent/50 p-3" data-testid="suggestions">
+            <div className="flex items-center gap-1.5 text-xs font-semibold"><Sparkles className="size-3.5 text-primary" /> Your panel is free at these times</div>
+            <div className="mt-2 flex flex-wrap gap-2">
+              {sq.data!.slots.map((iso) => (
+                <Chip key={iso} active={times.includes(toLocalInput(new Date(iso)))} onClick={() => pickSlot(iso)} testId="suggestion">{when(iso)}</Chip>
+              ))}
+            </div>
+            {sq.data!.unset.length > 0 && <p className="mt-2 text-xs text-muted-foreground">{sq.data!.unset.join(" and ")} {sq.data!.unset.length > 1 ? "haven't" : "hasn't"} set weekly hours yet, so these are a best guess.</p>}
+          </div>
+        )}
         <div className="space-y-2">
           {times.map((v, i) => (
             <div key={i} className="flex gap-2">
-              <Input type="datetime-local" value={v} min={toLocalInput(new Date())} max={toLocalInput(new Date(deadline))} onChange={(e) => setTimes((ts) => ts.map((x, j) => (j === i ? e.target.value : x)))} data-testid={`time-${i}`} />
+              <Input type="datetime-local" value={v} min={toLocalInput(new Date())} max={toLocalInput(new Date(deadline))} onChange={(e) => { setTouched(true); setTimes((ts) => ts.map((x, j) => (j === i ? e.target.value : x))); }} data-testid={`time-${i}`} />
               {times.length > 1 && (
                 <Button variant="ghost" size="icon" onClick={() => setTimes((ts) => ts.filter((_, j) => j !== i))} aria-label="Remove">
                   <Trash2 className="size-4" />
