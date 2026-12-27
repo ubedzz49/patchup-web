@@ -289,6 +289,10 @@ export default function Landing() {
               <Link href="/login?as=scholar" className="block text-muted-foreground hover:text-foreground">Scholars</Link>
             </div>
             <div className="space-y-2">
+              <div className="font-semibold">Give</div>
+              <Link href="/gift" className="block text-muted-foreground hover:text-foreground" data-testid="footer-gift">Gift sittings</Link>
+            </div>
+            <div className="space-y-2">
               <div className="font-semibold">Help</div>
               <a href="tel:112" className="block text-muted-foreground hover:text-foreground">Emergency 112</a>
               <a href="tel:14416" className="block text-muted-foreground hover:text-foreground">Tele-MANAS 14416</a>
