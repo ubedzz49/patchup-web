@@ -85,8 +85,10 @@ export default function NewCase() {
   const [scholarFaith, setScholarFaith] = useState<string>("");
   const faithForScholar = scholarFaith || partyFaiths[0] || "";
 
-  const psychQ = useQuery({ queryKey: ["experts", "psychologist"], enabled: step === 3 && wantsPsych, queryFn: () => api<{ experts: Expert[] }>("/experts?role=psychologist") });
-  const scholarQ = useQuery({ queryKey: ["experts", "scholar"], enabled: step === 3 && wantsScholar, queryFn: () => api<{ experts: Expert[] }>("/experts?role=scholar") });
+  // each card carries the expert's record in this family's kind of case, best record first
+  const focusQ = category ? `&focus=${category}` : "";
+  const psychQ = useQuery({ queryKey: ["experts", "psychologist", category], enabled: step === 3 && wantsPsych, queryFn: () => api<{ experts: Expert[] }>(`/experts?role=psychologist${focusQ}`) });
+  const scholarQ = useQuery({ queryKey: ["experts", "scholar", category], enabled: step === 3 && wantsScholar, queryFn: () => api<{ experts: Expert[] }>(`/experts?role=scholar${focusQ}`) });
   const allExperts = [...(psychQ.data?.experts ?? []), ...(scholarQ.data?.experts ?? [])];
   const byId = (id: string | null) => allExperts.find((e) => e.id === id);
   const chosenPsych = wantsPsych ? psych : null;
@@ -390,7 +392,7 @@ export default function NewCase() {
               <div className="rounded-2xl border bg-card p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="flex items-center gap-2 font-semibold">Include a psychologist <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Recommended</span></div>
+                    <div className="flex items-center gap-2 font-semibold">Include a psychologist <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Optional</span></div>
                     <div className="text-sm text-muted-foreground">Trained to keep hard conversations safe and moving forward.</div>
                   </div>
                   <Switch checked={wantsPsych} onCheckedChange={(v) => { setWantsPsych(v); if (!v) setPsych(null); }} data-testid="wants-psych" />
@@ -407,7 +409,7 @@ export default function NewCase() {
               <div className="rounded-2xl border bg-card p-5">
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <div className="font-semibold">Include a religious scholar</div>
+                    <div className="flex items-center gap-2 font-semibold">Include a religious scholar <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">Optional</span></div>
                     <div className="text-sm text-muted-foreground">Some families find guidance from their faith helps. Two scholars when the family follows different faiths.</div>
                   </div>
                   <Switch checked={wantsScholar} onCheckedChange={(v) => { setWantsScholar(v); if (!v) setScholars([]); }} data-testid="wants-scholar" />
@@ -445,7 +447,7 @@ export default function NewCase() {
                   </div>
                 </div>
               )}
-              <ExpertProfileDialog id={view} onClose={() => setView(null)} />
+              <ExpertProfileDialog id={view} onClose={() => setView(null)} focusCategory={category} />
             </section>
           )}
 

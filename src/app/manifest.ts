@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Patch Up",
     short_name: "Patch Up",
-    description: "Guided family conversations with a psychologist and, if you wish, a scholar of your faith.",
+    description: "Guided family conversations with a psychologist, a scholar of your faith, or both.",
     start_url: "/app",
     scope: "/",
     display: "standalone",

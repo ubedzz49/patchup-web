@@ -216,9 +216,10 @@ export default function Landing() {
       {/* panel */}
       <section id="panel" className="mx-auto max-w-6xl px-4 py-20">
         <motion.h2 {...fade} className="text-center text-3xl font-semibold md:text-4xl">A panel that listens to everyone</motion.h2>
+        <motion.p {...fade} className="mx-auto mt-3 max-w-2xl text-center text-muted-foreground" data-testid="panel-choice">You choose: a psychologist, a scholar of your faith, or both. Just one expert is enough.</motion.p>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[
-            { icon: Brain, title: "Psychologist", tag: "Recommended", body: "A verified, licensed psychologist who keeps the conversation safe, fair and moving forward. Choose a psychologist, a scholar, or both: at least one.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
+            { icon: Brain, title: "Psychologist", tag: "If you wish", body: "A verified, licensed psychologist who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
             { icon: BookOpen, title: "Scholar of your faith", tag: "If you wish", body: "A Maulana, Pandit, Father or Granthi who brings wisdom from your tradition. Two scholars when the two sides follow different faiths.", color: "from-[#e6e7f5] to-card", ic: "text-[#2e3a87]" },
             { icon: UserRound, title: "Someone you both trust", tag: "Optional", body: "An elder or friend you both respect can sit in on the family sittings. Added only by you.", color: "from-accent to-card", ic: "text-primary" },
           ].map((p, i) => (
