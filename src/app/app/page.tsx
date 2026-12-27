@@ -11,6 +11,7 @@ import { catLabel } from "@/content/catalog";
 import { api } from "@/lib/api";
 import { day, daysLeft, when } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { CaseCode } from "@/components/case-code";
 
 export default function UserHome() {
   const { me, t, lang } = useSession();
@@ -49,7 +50,8 @@ export default function UserHome() {
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="text-xs font-medium uppercase tracking-wide text-primary">{catLabel(c.category, lang)}</div>
-                    <h3 className="mt-1 text-lg font-semibold">{c.title}</h3>
+                    <h3 className="mt-1 text-lg font-semibold">{c.display_name ?? c.title}</h3>
+                    <div className="mt-1 flex items-center gap-2 text-xs text-muted-foreground"><CaseCode code={c.code} /><span className="truncate">{c.title}</span></div>
                   </div>
                   <CaseStatus status={c.status} outcome={c.outcome} />
                 </div>

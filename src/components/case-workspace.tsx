@@ -22,6 +22,7 @@ import { api, ApiError } from "@/lib/api";
 import { daysLeft, perMin, rupees, when } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
+import { CaseCode } from "@/components/case-code";
 
 interface Sitting {
   id: string;
@@ -127,7 +128,8 @@ export function CaseWorkspace({ id }: { id: string }) {
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-primary">
             {catLabel(c.category, lang)} · {subLabel(c.category, c.subType, lang)}
           </div>
-          <h1 className="mt-1 text-3xl font-semibold" data-testid="case-title">{c.title}</h1>
+          <h1 className="mt-1 text-3xl font-semibold" data-testid="case-title">{c.displayName ?? c.title}</h1>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><CaseCode code={c.code} /> <span>“{c.title}”</span></p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <CaseStatus status={c.status} outcome={c.outcome} />
             {c.status === "active" && left !== null && <span className="inline-flex items-center gap-1"><Hourglass className="size-3.5" /> {left} days left of 30</span>}

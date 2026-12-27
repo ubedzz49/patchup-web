@@ -11,6 +11,7 @@ import { catLabel } from "@/content/catalog";
 import { api } from "@/lib/api";
 import { rupees, when } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { CaseCode } from "@/components/case-code";
 
 export default function ExpertHome() {
   const { me, t, lang } = useSession();
@@ -73,7 +74,8 @@ export default function ExpertHome() {
               <Link key={c.id} href={`/expert/cases/${c.id}`} className="group flex items-center justify-between rounded-2xl border-2 border-primary/25 bg-card p-5 transition hover:shadow-md" data-testid="invite-card">
                 <div>
                   <div className="text-xs font-medium uppercase tracking-wide text-primary">{catLabel(c.category, lang)}</div>
-                  <div className="mt-1 font-semibold">{c.title}</div>
+                  <div className="mt-1 font-semibold">{c.display_name ?? c.title}</div>
+                  <div className="mt-0.5"><CaseCode code={c.code} /></div>
                   <div className="mt-1 text-xs text-muted-foreground">{c.is_free ? "One of your free cases" : "Read and respond"}</div>
                 </div>
                 <ArrowRight className="size-5 text-primary transition group-hover:translate-x-1" />
@@ -92,7 +94,8 @@ export default function ExpertHome() {
               <div className="flex items-start justify-between gap-2">
                 <div>
                   <div className="text-xs font-medium uppercase tracking-wide text-primary">{catLabel(c.category, lang)}</div>
-                  <div className="mt-1 font-semibold">{c.title}</div>
+                  <div className="mt-1 font-semibold">{c.display_name ?? c.title}</div>
+                  <div className="mt-0.5"><CaseCode code={c.code} /></div>
                 </div>
                 <CaseStatus status={c.status} />
               </div>
@@ -111,7 +114,7 @@ export default function ExpertHome() {
           <div className="grid gap-2 md:grid-cols-3">
             {closed.map((c) => (
               <Link key={c.id} href={`/expert/cases/${c.id}`} className="flex items-center justify-between rounded-2xl border bg-card p-4 text-sm">
-                <span className="truncate">{c.title}</span>
+                <span className="truncate">{c.display_name ?? c.title}</span>
                 <CaseStatus status={c.status} outcome={c.outcome} />
               </Link>
             ))}

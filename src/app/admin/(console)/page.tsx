@@ -14,6 +14,7 @@ import { api, ApiError } from "@/lib/api";
 import { perMin, rupees, when } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/use-now";
+import { CaseCode } from "@/components/case-code";
 
 const TABS = [
   { id: "verify", label: "Verification", icon: ShieldCheck },
@@ -169,7 +170,7 @@ function Cases() {
     <Table head={["Case", "Type", "Panel", "Sittings", "Status", "Opened"]} empty={q.data?.cases.length === 0}>
       {(q.data?.cases ?? []).map((c) => (
         <tr key={c.id} data-testid="admin-case">
-          <td className={cn(td, "font-medium")}>{c.title}</td>
+          <td className={td}><div className="font-medium">{c.display_name ?? c.title}</div><CaseCode code={c.code} className="mt-1" /></td>
           <td className={td}>{catLabel(c.category)}</td>
           <td className={td}>{c.panel || "-"}</td>
           <td className={td}>{c.done} / {c.total}</td>
@@ -326,7 +327,7 @@ function Reports() {
             <td className={td}><div className="font-medium">{r.against.name}</div><div className="text-xs capitalize text-muted-foreground">{r.against.kind === "user" ? "family" : "expert"}</div></td>
             <td className={td}>{r.reporter.name}</td>
             <td className={td}><span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{REASON[r.reason] ?? r.reason}</span><div className="mt-1 text-xs text-muted-foreground">{SOURCE[r.source]}</div></td>
-            <td className={td}>{r.caseTitle}</td>
+            <td className={td}><div>{r.caseTitle}</div><CaseCode code={r.caseCode} className="mt-1" /></td>
             <td className={td}>{when(r.createdAt)}</td>
             <td className={cn(td, "text-right")}><Button size="sm" variant="outline" onClick={() => setOpen(r)} data-testid="report-open">Review</Button></td>
           </tr>

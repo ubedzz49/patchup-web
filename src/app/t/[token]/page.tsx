@@ -6,6 +6,7 @@ import { Wordmark } from "@/components/brand";
 import { api } from "@/lib/api";
 import { when } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { CaseCode } from "@/components/case-code";
 
 // the chat transcript every party receives by SMS when a case is closed for a breach of the terms
 export default function TranscriptPage({ params }: { params: Promise<{ token: string }> }) {
@@ -22,6 +23,7 @@ export default function TranscriptPage({ params }: { params: Promise<{ token: st
             <div className="rounded-3xl border bg-card p-6">
               <ShieldAlert className="size-6 text-primary" />
               <h1 className="mt-3 text-2xl font-semibold">{q.data.case.title}</h1>
+              <CaseCode code={(q.data.case as { code?: string }).code} className="mt-1" />
               <p className="mt-2 text-sm text-muted-foreground">
                 This case was closed on {when(q.data.case.closedAt)} after our team reviewed a report and found the conduct terms were broken. As every party agreed, the conversation is shared with all of you.
               </p>
