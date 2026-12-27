@@ -43,7 +43,7 @@ export function ExpertCard({ e, selected, onSelect, onView }: { e: Expert; selec
           </div>
           <div className="truncate text-sm text-muted-foreground">{e.headline}</div>
           <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-            <span className="inline-flex items-center gap-1">{e.role === "scholar" ? <BookOpen className="size-3" /> : <Brain className="size-3" />}{e.role === "scholar" ? `${religionLabel(e.religion)} · ${SCHOLAR_TITLE[e.religion ?? ""] ?? "Scholar"}` : "Counsellor"}</span>
+            <span className="inline-flex items-center gap-1">{e.role === "scholar" ? <BookOpen className="size-3" /> : <Brain className="size-3" />}{e.role === "scholar" ? `${religionLabel(e.religion)} · ${SCHOLAR_TITLE[e.religion ?? ""] ?? "Scholar"}` : "Psychologist"}</span>
             <span>{e.yearsExperience} yrs</span>
             {e.rating?.average != null && (
               <span className="inline-flex items-center gap-0.5 font-medium text-foreground" data-testid="expert-rating">

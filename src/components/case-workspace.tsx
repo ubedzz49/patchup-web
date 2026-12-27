@@ -187,7 +187,7 @@ export function CaseWorkspace({ id }: { id: string }) {
                     <Avatar name={e.name} role={e.kind} />
                     <div className="min-w-0 flex-1">
                       <div className="font-medium">{e.name}</div>
-                      <div className="text-xs text-muted-foreground">{e.kind === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Counsellor"}</div>
+                      <div className="text-xs text-muted-foreground">{e.kind === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Psychologist"}</div>
                     </div>
                     {e.status === "accepted" && <span className="rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-medium text-emerald-800">Accepted</span>}
                     {e.status === "invited" && <span className="rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-900">Reading your story</span>}
@@ -232,7 +232,7 @@ export function CaseWorkspace({ id }: { id: string }) {
                         <div className="min-w-0 flex-1">
                           <div className="font-medium">{s.label}</div>
                           <div className="text-xs text-muted-foreground">
-                            {s.minutes} min · {s.kind === "huddle" ? "Panel only, free" : s.partyIds.map(partyName).join(", ")} · {s.expertIds.map(expertName).join(", ")}
+                            {s.minutes} min · {s.kind === "huddle" ? "Just the panel · free" : s.partyIds.map(partyName).join(", ")} · {s.expertIds.map(expertName).join(", ")}
                           </div>
                           {s.scheduledAt && s.status !== "cancelled" && <div className="mt-1 text-sm font-medium">{when(s.scheduledAt)}</div>}
                           {s.status === "completed" && s.billable && <div className="mt-1 text-xs text-muted-foreground">{s.noJoin ? "Not everyone joined · 90% refunded" : `${s.actualMinutes} of ${s.minutes} min used`}</div>}
@@ -345,7 +345,7 @@ export function CaseWorkspace({ id }: { id: string }) {
                       <div className="truncate text-sm font-medium">{e.name}</div>
                       <div className="flex items-center gap-1 text-xs text-muted-foreground">
                         {e.kind === "scholar" ? <BookOpen className="size-3" /> : <Brain className="size-3" />}
-                        {e.kind === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Counsellor"}
+                        {e.kind === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Psychologist"}
                       </div>
                     </div>
                     <span className="text-xs font-medium">{e.isFree ? <span className="text-emerald-700">Free</span> : perMin(e.ratePaise)}</span>
@@ -547,7 +547,7 @@ function CloseDialog({ caseId, jointsDone, onClose, onDone }: { caseId: string; 
               </button>
             );
           })}
-          {jointsDone < 1 && <p className="text-xs text-muted-foreground">You can mark an outcome after the first joint session.</p>}
+          {jointsDone < 1 && <p className="text-xs text-muted-foreground">You can mark an outcome after the first family sitting.</p>}
         </div>
         <div className="space-y-2">
           <Label>A note for your panel (optional)</Label>

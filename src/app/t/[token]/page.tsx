@@ -25,7 +25,7 @@ export default function TranscriptPage({ params }: { params: Promise<{ token: st
               <h1 className="mt-3 text-2xl font-semibold">{q.data.case.title}</h1>
               <CaseCode code={(q.data.case as { code?: string }).code} className="mt-1" />
               <p className="mt-2 text-sm text-muted-foreground">
-                This case was closed on {when(q.data.case.closedAt)} after our team reviewed a report and found the conduct terms were broken. As every party agreed, the conversation is shared with all of you.
+                This case was closed on {when(q.data.case.closedAt)} after our team reviewed a report and found the conduct terms were broken. As everyone agreed at the start, the conversation is shared with all of you.
               </p>
             </div>
             <ol className="space-y-2" data-testid="transcript">

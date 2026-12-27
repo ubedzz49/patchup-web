@@ -18,7 +18,7 @@ export const USER_REASONS: [string, string][] = [
   ["unprofessional", "Unprofessional"], ["biased", "Took sides"], ["no_show", "Didn't show up"], ["pressure", "Pressured us"], ["privacy", "Privacy worry"], ["other", "Something else"],
 ];
 export const EXPERT_REASONS: [string, string][] = [
-  ["abuse", "Abusive language"], ["threats", "Threats"], ["pressure", "Pressuring the other party"], ["bias_demand", "Demanded we take sides"], ["other", "Something else"],
+  ["abuse", "Abusive language"], ["threats", "Threats"], ["pressure", "Pressuring the other person"], ["bias_demand", "Demanded we take sides"], ["other", "Something else"],
 ];
 
 export function Stars({ value, onChange, size = "md" }: { value: number; onChange?: (n: number) => void; size?: "sm" | "md" }) {
@@ -77,7 +77,7 @@ function RateCard({ caseId, expert, done, onDone }: { caseId: string; expert: { 
         <Avatar name={expert.name} role={expert.kind} />
         <div>
           <div className="font-semibold">{expert.name}</div>
-          <div className="text-xs text-muted-foreground">{expert.kind === "scholar" ? "Scholar" : "Counsellor"}</div>
+          <div className="text-xs text-muted-foreground">{expert.kind === "scholar" ? "Scholar" : "Psychologist"}</div>
         </div>
       </div>
       {done ? (

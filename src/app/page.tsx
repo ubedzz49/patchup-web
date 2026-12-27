@@ -16,17 +16,17 @@ const JOURNEY = [
   { icon: MessageCircleHeart, title: "Tell us what's happening", body: "One person fills a short, private form for everyone, and can record a voice note instead of typing. A few safety questions come first." },
   { icon: Users, title: "Choose your panel", body: "A verified counsellor, and if you wish a scholar of your faith. See each one's languages, experience and how many cases they've helped resolve." },
   { icon: CalendarCheck, title: "Pick times together", body: "You suggest times, the panel picks what suits them. Everyone gets an SMS with the date and a link. No app needed." },
-  { icon: Video, title: "Talk, step by step", body: "Short one-to-one sittings so each person is heard, then three guided joint sessions within 30 days. Small homework in between." },
+  { icon: Video, title: "Talk, step by step", body: "Short one-to-one sittings so each person is heard, then three guided family sittings within 30 days: Listening, Understanding, Mending. Small homework in between." },
 ];
 
 const SITTINGS = [
   { t: "15 min", what: "Each person alone with the scholar" },
   { t: "15 min", what: "Each person alone with the counsellor" },
-  { t: "60 min", what: "Joint session 1: everyone together" },
+  { t: "60 min", what: "Family sitting 1 · Listening: everyone together" },
   { t: "15 min", what: "Check-in with each person" },
-  { t: "60 min", what: "Joint session 2" },
+  { t: "60 min", what: "Family sitting 2 · Understanding" },
   { t: "15 min", what: "Check-in with each person" },
-  { t: "60 min", what: "Joint session 3: resolution" },
+  { t: "60 min", what: "Family sitting 3 · Mending" },
 ];
 
 export default function Landing() {
@@ -92,8 +92,8 @@ export default function Landing() {
                   ))}
                 </div>
                 <div>
-                  <div className="text-sm font-semibold">Joint session 1</div>
-                  <div className="text-xs text-muted-foreground">Counsellor · Scholar · Both of you</div>
+                  <div className="text-sm font-semibold">Together · Listening</div>
+                  <div className="text-xs text-muted-foreground">Psychologist · Scholar · Both of you</div>
                 </div>
                 <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Live</span>
               </div>
@@ -139,7 +139,7 @@ export default function Landing() {
           </div>
           <motion.div {...fade} className="mt-14 rounded-3xl border bg-background p-6 md:p-8">
             <h3 className="text-xl font-semibold">The sittings, all within 30 days</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Before each joint session, the panel meets for 10 minutes to prepare. You are never charged for that.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Before each family sitting, your panel meets for 10 minutes to prepare. You are never charged for that.</p>
             <ol className="mt-6 grid gap-3 md:grid-cols-7">
               {SITTINGS.map((s, i) => (
                 <li key={i} className={`rounded-2xl p-4 text-sm ${s.t === "60 min" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
@@ -148,7 +148,7 @@ export default function Landing() {
                 </li>
               ))}
             </ol>
-            <p className="mt-4 text-sm text-muted-foreground">Things settle sooner? Close the case after any joint session and pay only for the minutes used.</p>
+            <p className="mt-4 text-sm text-muted-foreground">Things settle sooner? Close the case after any family sitting and pay only for the minutes used.</p>
           </motion.div>
         </div>
       </section>
@@ -158,9 +158,9 @@ export default function Landing() {
         <motion.h2 {...fade} className="text-center text-3xl font-semibold md:text-4xl">A panel that listens to everyone</motion.h2>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[
-            { icon: Brain, title: "Counsellor", tag: "Always there", body: "A verified psychologist or counsellor who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
+            { icon: Brain, title: "Psychologist", tag: "Always there", body: "A verified psychologist or counsellor who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
             { icon: BookOpen, title: "Scholar of your faith", tag: "If you wish", body: "A Maulana, Pandit, Father or Granthi who brings wisdom from your tradition. Two scholars when the two sides follow different faiths.", color: "from-[#e6e7f5] to-card", ic: "text-[#2e3a87]" },
-            { icon: UserRound, title: "Someone you both trust", tag: "Optional", body: "An elder or friend you both respect can sit in on the joint sessions. Added only by you.", color: "from-accent to-card", ic: "text-primary" },
+            { icon: UserRound, title: "Someone you both trust", tag: "Optional", body: "An elder or friend you both respect can sit in on the family sittings. Added only by you.", color: "from-accent to-card", ic: "text-primary" },
           ].map((p, i) => (
             <motion.div key={p.title} {...fade} transition={{ duration: 0.6, delay: i * 0.1 }} className={`rounded-3xl border bg-gradient-to-b p-7 ${p.color}`}>
               <p.icon className={`size-9 ${p.ic}`} />
@@ -196,7 +196,7 @@ export default function Landing() {
                 "Unused minutes come back automatically. A sitting that ends at 49 of 60 minutes refunds 11.",
                 "If an expert doesn't show up, you don't pay for them.",
                 "New experts take their first three cases free.",
-                "Panel huddles are never charged.",
+                "Panel prep time is never charged.",
               ].map((x) => (
                 <li key={x} className="flex gap-3">
                   <span className="mt-1 size-2 shrink-0 rounded-full bg-gold" />
@@ -209,7 +209,7 @@ export default function Landing() {
             <div className="text-sm text-muted-foreground">Example: counsellor ₹5/min + scholar ₹5/min, full plan</div>
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><span>Four 15-minute one-to-ones</span><span>₹300</span></div>
-              <div className="flex justify-between"><span>Three 60-minute joint sessions</span><span>₹1,800</span></div>
+              <div className="flex justify-between"><span>Three 60-minute family sittings</span><span>₹1,800</span></div>
               <div className="flex justify-between"><span>Four 15-minute check-ins</span><span>₹600</span></div>
               <div className="flex justify-between border-t pt-3 text-base font-semibold"><span>Total, if every minute is used</span><span>₹2,700</span></div>
             </div>
