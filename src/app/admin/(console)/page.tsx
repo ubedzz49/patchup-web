@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BadgeCheck, Banknote, FileText, FolderOpen, Loader2, MessageSquare, ShieldCheck, Users } from "lucide-react";
+import { BadgeCheck, Banknote, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -17,6 +17,7 @@ import { useNow } from "@/lib/use-now";
 
 const TABS = [
   { id: "verify", label: "Verification", icon: ShieldCheck },
+  { id: "reports", label: "Reports", icon: Flag },
   { id: "cases", label: "Cases", icon: FolderOpen },
   { id: "users", label: "Users", icon: Users },
   { id: "money", label: "Money", icon: Banknote },
@@ -40,6 +41,7 @@ export default function AdminPage() {
         ))}
       </div>
       {tab === "verify" && <Verify />}
+      {tab === "reports" && <Reports />}
       {tab === "cases" && <Cases />}
       {tab === "users" && <UsersTab />}
       {tab === "money" && <Money />}
@@ -255,7 +257,7 @@ function Money() {
       <Table head={["Expert", "Case", "Amount", "Released", "Status", ""]} empty={outs.data?.payouts.length === 0}>
         {(outs.data?.payouts ?? []).map((p) => (
           <tr key={p.id} data-testid="payout-row">
-            <td className={cn(td, "font-mono text-xs")}>{p.expert_id.slice(0, 8)}</td>
+            <td className={cn(td, "font-medium")}>{p.expert_name ?? p.expert_id.slice(0, 8)}</td>
             <td className={cn(td, "font-mono text-xs")}>{p.case_id.slice(0, 8)}</td>
             <td className={td}>{rupees(p.amount_paise)}</td>
             <td className={td}>{when(p.released_at)}</td>
@@ -299,5 +301,117 @@ function Sms() {
         ))}
       </Table>
     </div>
+  );
+}
+
+const REASON: Record<string, string> = {
+  unprofessional: "Unprofessional", biased: "Took sides", no_show: "Didn't show up", pressure: "Pressure", privacy: "Privacy", abuse: "Abuse", threats: "Threats", bias_demand: "Demanded sides", other: "Other",
+};
+const SOURCE: Record<string, string> = { manual: "Report", rating: "Low rating", stopped_sitting: "Sitting stopped" };
+
+function Reports() {
+  const [status, setStatus] = useState("open");
+  const [open, setOpen] = useState<any | null>(null);
+  const q = useQuery({ queryKey: ["admin-reports", status], queryFn: () => api<{ reports: any[] }>(`/admin/reports?status=${status}`) });
+  return (
+    <div className="space-y-4">
+      <div className="flex gap-2">
+        {["open", "confirmed", "dismissed"].map((s) => (
+          <Button key={s} size="sm" variant={status === s ? "default" : "outline"} onClick={() => setStatus(s)} className="capitalize">{s}</Button>
+        ))}
+      </div>
+      <Table head={["About", "From", "Reason", "Case", "When", ""]} empty={q.data?.reports.length === 0}>
+        {(q.data?.reports ?? []).map((r) => (
+          <tr key={r.id} data-testid="report-row">
+            <td className={td}><div className="font-medium">{r.against.name}</div><div className="text-xs capitalize text-muted-foreground">{r.against.kind === "user" ? "family" : "expert"}</div></td>
+            <td className={td}>{r.reporter.name}</td>
+            <td className={td}><span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{REASON[r.reason] ?? r.reason}</span><div className="mt-1 text-xs text-muted-foreground">{SOURCE[r.source]}</div></td>
+            <td className={td}>{r.caseTitle}</td>
+            <td className={td}>{when(r.createdAt)}</td>
+            <td className={cn(td, "text-right")}><Button size="sm" variant="outline" onClick={() => setOpen(r)} data-testid="report-open">Review</Button></td>
+          </tr>
+        ))}
+      </Table>
+      {open && <ReportReview report={open} onClose={() => setOpen(null)} />}
+    </div>
+  );
+}
+
+function ReportReview({ report, onClose }: { report: any; onClose: () => void }) {
+  const qc = useQueryClient();
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const q = useQuery({ queryKey: ["admin-report", report.id], queryFn: () => api<{ messages: any[]; sittings: any[]; recordings: any[] }>(`/admin/reports/${report.id}`) });
+  async function decide(decision: "confirm" | "dismiss") {
+    setBusy(true);
+    try {
+      const r = await api<{ caseClosed: boolean }>(`/admin/reports/${report.id}/resolve`, { body: { decision, note } });
+      toast.success(decision === "dismiss" ? "Report dismissed" : r.caseClosed ? "Confirmed. Case closed, transcript sent to every party." : "Report confirmed");
+      qc.invalidateQueries({ queryKey: ["admin-reports"] });
+      onClose();
+    } catch (e) {
+      toast.error((e as ApiError).message);
+      setBusy(false);
+    }
+  }
+  const closesCase = report.against.kind === "user" && report.caseStatus === "active";
+  return (
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
+        <DialogHeader><DialogTitle>Report: {REASON[report.reason] ?? report.reason} · {report.caseTitle}</DialogTitle></DialogHeader>
+        <div className="space-y-4 text-sm">
+          <div className="rounded-xl bg-muted/50 p-4">
+            <div className="text-xs text-muted-foreground">{report.reporter.name} about {report.against.name} · {SOURCE[report.source]} · {when(report.createdAt)}</div>
+            <p className="mt-2 whitespace-pre-wrap">{report.details}</p>
+          </div>
+          {!q.data ? <Loader2 className="mx-auto size-5 animate-spin" /> : (
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <div className="mb-2 font-medium">Case chat</div>
+                <ol className="max-h-72 space-y-1.5 overflow-y-auto rounded-xl border p-2" data-testid="report-chat">
+                  {q.data.messages.map((m, i) => (
+                    <li key={i} className={cn("rounded-lg p-2 text-xs", m.sender_kind === "system" ? "bg-muted text-muted-foreground" : "bg-card")}>
+                      {m.sender_kind !== "system" && <span className="font-medium">{m.sender_name}: </span>}{m.body}
+                    </li>
+                  ))}
+                </ol>
+              </div>
+              <div className="space-y-3">
+                <div>
+                  <div className="mb-2 font-medium">Sittings</div>
+                  <ul className="space-y-1 text-xs">
+                    {q.data.sittings.filter((s) => s.status !== "planned").map((s) => (
+                      <li key={s.id} className="flex justify-between gap-2"><span>{s.label}</span><span className="text-muted-foreground">{s.status}{s.actual_minutes != null ? ` · ${s.actual_minutes} min` : ""}{s.stopped_reason ? ` · stopped: ${REASON[s.stopped_reason] ?? s.stopped_reason}` : ""}</span></li>
+                    ))}
+                  </ul>
+                </div>
+                <div>
+                  <div className="mb-2 flex items-center gap-1 font-medium"><Headphones className="size-4" /> Recordings</div>
+                  {q.data.recordings.length === 0 && <p className="text-xs text-muted-foreground">None.</p>}
+                  {q.data.recordings.map((r) => (
+                    <div key={r.id} className="mb-2">
+                      <div className="text-xs text-muted-foreground">{r.label} · {r.speaker}</div>
+                      <audio controls preload="none" src={r.url} className="h-8 w-full" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          )}
+          {report.status === "open" && (
+            <>
+              <Textarea placeholder="Your decision note (kept on record)" value={note} onChange={(e) => setNote(e.target.value)} data-testid="resolve-note" />
+              {closesCase && <p className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive">Confirming closes this case for a conduct breach: no refund for paid sittings, and the chat transcript is sent to every party by SMS.</p>}
+            </>
+          )}
+        </div>
+        {report.status === "open" && (
+          <DialogFooter>
+            <Button variant="outline" disabled={busy || note.trim().length < 3} onClick={() => decide("dismiss")} data-testid="dismiss-report">Dismiss</Button>
+            <Button variant="destructive" disabled={busy || note.trim().length < 3} onClick={() => decide("confirm")} data-testid="confirm-report">Confirm</Button>
+          </DialogFooter>
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

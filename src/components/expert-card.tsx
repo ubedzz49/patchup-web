@@ -1,6 +1,6 @@
 "use client";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, BookOpen, Brain, Check, Languages } from "lucide-react";
+import { BadgeCheck, BookOpen, Brain, Check, Languages, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SuccessBar } from "./success-bar";
@@ -23,6 +23,7 @@ export interface Expert {
   ratePaise: number;
   freeCasesLeft: number;
   stats: { casesTaken: number; closed: number; resolved: number; partly: number; unresolved: number; successRate: number | null };
+  rating?: { average: number | null; count: number };
 }
 
 export function Avatar({ name, role, size = "md" }: { name: string; role: string; size?: "md" | "lg" }) {
@@ -44,6 +45,11 @@ export function ExpertCard({ e, selected, onSelect, onView }: { e: Expert; selec
           <div className="mt-1 flex flex-wrap gap-x-3 text-xs text-muted-foreground">
             <span className="inline-flex items-center gap-1">{e.role === "scholar" ? <BookOpen className="size-3" /> : <Brain className="size-3" />}{e.role === "scholar" ? `${religionLabel(e.religion)} · ${SCHOLAR_TITLE[e.religion ?? ""] ?? "Scholar"}` : "Counsellor"}</span>
             <span>{e.yearsExperience} yrs</span>
+            {e.rating?.average != null && (
+              <span className="inline-flex items-center gap-0.5 font-medium text-foreground" data-testid="expert-rating">
+                <Star className="size-3 fill-gold text-gold" />{e.rating.average.toFixed(1)}<span className="font-normal text-muted-foreground">({e.rating.count})</span>
+              </span>
+            )}
             <span className="inline-flex items-center gap-1"><Languages className="size-3" />{e.languages.map((l) => langLabel(l).split(" ").pop()).join(", ")}</span>
           </div>
         </div>
@@ -89,7 +95,7 @@ export function ExpertProfileDialog({ id, onClose }: { id: string | null; onClos
             </DialogHeader>
             <p className="text-sm leading-relaxed">{e.bio}</p>
             <div className="grid grid-cols-3 gap-2 text-center">
-              {[["Cases", e.stats.casesTaken], ["Resolved", e.stats.resolved], ["Partly", e.stats.partly]].map(([k, v]) => (
+              {[["Cases", e.stats.casesTaken], ["Resolved", e.stats.resolved], ["Rating", e.rating?.average != null ? `${e.rating.average.toFixed(1)}★` : "–"]].map(([k, v]) => (
                 <div key={k as string} className="rounded-xl bg-muted p-3">
                   <div className="font-heading text-2xl font-semibold">{v}</div>
                   <div className="text-xs text-muted-foreground">{k}</div>

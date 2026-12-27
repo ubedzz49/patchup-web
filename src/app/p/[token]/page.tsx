@@ -8,6 +8,7 @@ import { Wordmark } from "@/components/brand";
 import { Button } from "@/components/ui/button";
 import { CallRoom, type JoinTicket } from "@/components/call-room";
 import { QuoteCard } from "@/components/quote-card";
+import { RecordingsCard } from "@/components/trust";
 import { SittingStatus } from "@/components/status";
 import { LangToggle } from "@/components/shell";
 import { catLabel, religionLabel } from "@/content/catalog";
@@ -29,7 +30,9 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
       <div className="grid min-h-dvh place-items-center px-4 text-center">
         <div>
           <Wordmark />
-          <p className="mt-6 text-muted-foreground">This link is not valid. Please use the link from your SMS.</p>
+          <p className="mt-6 text-muted-foreground">
+            {(q.error as ApiError)?.status === 410 ? "This case is closed and the link has expired." : "This link is not valid. Please use the link from your SMS."}
+          </p>
         </div>
       </div>
     );
@@ -109,6 +112,7 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
             })}
           </ul>
         </section>
+        <RecordingsCard source={`/public/party/${token}/recordings`} viewer={d.party.name} />
         <QuoteCard religion={null} />
         <p className="text-center text-xs text-muted-foreground">Sittings are recorded for everyone&apos;s safety. Patch Up is not legal mediation or medical care. In an emergency call 112.</p>
       </main>
