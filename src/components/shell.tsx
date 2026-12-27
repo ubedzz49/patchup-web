@@ -31,9 +31,9 @@ export function LangToggle({ className }: { className?: string }) {
   const { lang, setLang } = useSession();
   return (
     <div className={cn("inline-flex rounded-full border bg-card p-0.5 text-xs", className)} role="group" aria-label="Language">
-      {(["en", "hi"] as const).map((l) => (
-        <button key={l} onClick={() => setLang(l)} className={cn("rounded-full px-2.5 py-1 font-medium transition", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-          {l === "en" ? "EN" : "हिं"}
+      {(["en", "hi", "ur"] as const).map((l) => (
+        <button key={l} onClick={() => setLang(l)} data-testid={`lang-${l}`} aria-pressed={lang === l} className={cn("rounded-full px-2.5 py-1 font-medium transition", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+          {l === "en" ? "EN" : l === "hi" ? "हिं" : "اردو"}
         </button>
       ))}
     </div>

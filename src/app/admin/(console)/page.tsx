@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { Quote, Star, BadgeCheck, Banknote, CalendarPlus, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, PhoneCall, PhoneMissed, ShieldCheck, Users } from "lucide-react";
+import { PhoneIncoming, MessageCircle, Quote, Star, BadgeCheck, Banknote, CalendarPlus, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, PhoneCall, PhoneMissed, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -10,17 +10,19 @@ import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "
 import { Avatar } from "@/components/expert-card";
 import { CaseStatus, OUTCOME } from "@/components/status";
 import { catLabel, langLabel, religionLabel } from "@/content/catalog";
-import { api, ApiError } from "@/lib/api";
+import { api, ApiError, putFile } from "@/lib/api";
 import { perMin, rupees, when } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/use-now";
 import { CaseCode } from "@/components/case-code";
 import { VerifyCallAdmin, type VerifySummary } from "@/components/verify-call";
+import { VoiceRecorder } from "@/components/voice-recorder";
 
 const TABS = [
   { id: "verify", label: "Verification", icon: ShieldCheck },
   { id: "reports", label: "Reports", icon: Flag },
   { id: "followups", label: "Follow-ups", icon: PhoneCall },
+  { id: "calls", label: "Call requests", icon: PhoneIncoming },
   { id: "cases", label: "Cases", icon: FolderOpen },
   { id: "testimonials", label: "Testimonials", icon: Quote },
   { id: "users", label: "Users", icon: Users },
@@ -47,6 +49,7 @@ export default function AdminPage() {
       {tab === "verify" && <Verify />}
       {tab === "reports" && <Reports />}
       {tab === "followups" && <FollowUps />}
+      {tab === "calls" && <CallRequests />}
       {tab === "cases" && <Cases />}
       {tab === "testimonials" && <TestimonialsTab />}
       {tab === "users" && <UsersTab />}
@@ -313,7 +316,7 @@ function Sms() {
       <Table head={["To", "Template", "Message", "Status", "When"]} empty={q.data?.items.length === 0}>
         {(q.data?.items ?? []).map((m) => (
           <tr key={m.id}>
-            <td className={td}>{m.phone}</td>
+            <td className={td}>{m.phone}{m.channel === "whatsapp" && <span className="mt-1 flex items-center gap-1 text-xs font-medium text-[#1f8f4e]"><MessageCircle className="size-3" /> WhatsApp</span>}</td>
             <td className={cn(td, "font-mono text-xs")}>{m.template}</td>
             <td className={cn(td, "max-w-md")}>{m.body}</td>
             <td className={cn(td, "capitalize")}>{m.status}</td>
@@ -567,6 +570,110 @@ function TestimonialsTab() {
           </tr>
         ))}
       </Table>
+    </div>
+  );
+}
+
+// v4: "Call me instead" and "Explain Patch Up first" requests. Call, log what happened, and for an
+// intake call record or upload the conversation: it follows the caller into the case they register
+function CallRequests() {
+  const [all, setAll] = useState(false);
+  const q = useQuery({ queryKey: ["admin-callbacks", all], queryFn: () => api<{ callbacks: any[] }>(`/admin/callbacks${all ? "?status=all" : ""}`), refetchInterval: 15000 });
+  const rows = q.data?.callbacks ?? [];
+  return (
+    <div className="space-y-4">
+      <div className="flex flex-wrap items-center gap-3">
+        <p className="flex-1 text-sm text-muted-foreground">People who asked us to call. Explain calls are booked for a time; intake calls want help starting a case. Try to call intake requests within a day.</p>
+        <Button size="sm" variant="outline" onClick={() => setAll((a) => !a)}>{all ? "Show open only" : "Show all"}</Button>
+      </div>
+      {rows.length === 0 && <p className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">No one is waiting for a call.</p>}
+      <div className="grid gap-4 lg:grid-cols-2">
+        {rows.map((c) => <CallRequestCard key={c.id} c={c} onChange={() => q.refetch()} />)}
+      </div>
+    </div>
+  );
+}
+
+function CallRequestCard({ c, onChange }: { c: any; onChange: () => void }) {
+  const [note, setNote] = useState(c.adminNote ?? "");
+  const [busy, setBusy] = useState<string | null>(null);
+  const [audio, setAudio] = useState<Blob | null>(null);
+  const open = c.status === "new" || c.status === "no_answer";
+  async function act(status: string) {
+    setBusy(status);
+    try {
+      await api(`/admin/callbacks/${c.id}`, { body: { status, ...(note.trim() ? { note: note.trim() } : {}) } });
+      toast.success(status === "done" ? "Logged. Thank you for calling." : status === "no_answer" ? "Logged. They got an SMS that we tried." : "Closed");
+      onChange();
+    } catch (e) {
+      toast.error((e as ApiError).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+  async function upload(file: Blob) {
+    setBusy("rec");
+    try {
+      const type = file.type && ["audio/webm", "audio/ogg", "audio/mp4", "audio/mpeg", "audio/wav"].includes(file.type.split(";")[0]) ? file.type.split(";")[0] : "audio/webm";
+      const u = await api<{ key: string; uploadUrl: string }>(`/admin/callbacks/${c.id}/recording-url`, { body: { contentType: type } });
+      await putFile(u.uploadUrl, file, type);
+      await api(`/admin/callbacks/${c.id}/recording`, { body: { key: u.key } });
+      toast.success("Recording saved. It will travel with their case.");
+      setAudio(null);
+      onChange();
+    } catch (e) {
+      toast.error((e as ApiError).message);
+    } finally {
+      setBusy(null);
+    }
+  }
+  return (
+    <div className={cn("rounded-2xl border bg-card p-5", !open && "opacity-80")} data-testid="callback-row">
+      <div className="flex flex-wrap items-start gap-3">
+        <span className={cn("grid size-10 place-items-center rounded-xl", c.kind === "explain" ? "bg-gold/20 text-[#9a7420]" : "bg-primary/10 text-primary")}>
+          {c.kind === "explain" ? <CalendarPlus className="size-5" /> : <PhoneIncoming className="size-5" />}
+        </span>
+        <div className="min-w-0 flex-1">
+          <div className="font-semibold">{c.name} <span className="font-normal text-muted-foreground">· {c.phone}</span></div>
+          <div className="text-xs text-muted-foreground">
+            {c.kind === "explain" ? `Explain call · ${when(c.slotAt)}` : `Wants help starting a case${c.bestTime ? ` · best time: ${c.bestTime}` : ""}`} · {langLabel(c.language)} · asked {when(c.createdAt)}
+          </div>
+        </div>
+        <span className={cn("rounded-full px-2.5 py-0.5 text-xs font-medium", c.status === "done" ? "bg-emerald-100 text-emerald-800" : c.status === "no_answer" ? "bg-amber-100 text-amber-900" : c.status === "closed" ? "bg-muted text-muted-foreground" : "bg-primary/10 text-primary")}>
+          {c.status === "new" ? "Waiting" : c.status === "no_answer" ? `No answer ×${c.attempts}` : c.status === "done" ? "Called" : "Closed"}
+        </span>
+      </div>
+      {c.note && <p className="mt-3 rounded-xl bg-muted/60 p-3 text-sm">“{c.note}”</p>}
+      {c.caseCode && <p className="mt-2 text-xs text-emerald-800">Registered case <CaseCode code={c.caseCode} /> · our notes and recording are on it</p>}
+      <Textarea className="mt-3" rows={3} value={note} onChange={(e) => setNote(e.target.value)} placeholder={c.kind === "intake" ? "What did they tell you? These notes go to their panel." : "How did the call go?"} data-testid="callback-note" />
+      {c.kind === "intake" && (
+        <div className="mt-3 space-y-2">
+          {c.recordingUrl && <audio controls src={c.recordingUrl} className="w-full" data-testid="callback-recording" />}
+          {!c.recordingUrl && (
+            <>
+              <div className="text-xs font-medium text-muted-foreground">Record the call (on speaker) or upload a recording, with their permission</div>
+              <VoiceRecorder value={audio} onChange={setAudio} />
+              <div className="flex flex-wrap items-center gap-2">
+                {audio && <Button size="sm" disabled={!!busy} onClick={() => upload(audio)} data-testid="callback-save-recording">{busy === "rec" && <Loader2 className="size-4 animate-spin" />} Save recording</Button>}
+                <label className="cursor-pointer text-xs text-primary underline">
+                  or upload a file
+                  <input type="file" accept="audio/*" className="hidden" data-testid="callback-file" onChange={(e) => e.target.files?.[0] && upload(e.target.files[0])} />
+                </label>
+              </div>
+            </>
+          )}
+        </div>
+      )}
+      {open && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          <Button size="sm" disabled={!!busy} onClick={() => act("done")} data-testid="callback-done-btn"><PhoneCall className="size-4" /> We spoke</Button>
+          <Button size="sm" variant="outline" disabled={!!busy} onClick={() => act("no_answer")} data-testid="callback-noanswer"><PhoneMissed className="size-4" /> No answer</Button>
+          <Button size="sm" variant="ghost" disabled={!!busy} onClick={() => act("closed")}>Close</Button>
+        </div>
+      )}
+      {!open && c.status === "done" && note.trim() !== (c.adminNote ?? "") && (
+        <Button size="sm" variant="outline" className="mt-3" disabled={!!busy} onClick={() => act("done")}>Save notes</Button>
+      )}
     </div>
   );
 }

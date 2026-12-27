@@ -16,14 +16,14 @@ function Inbox() {
   return (
     <div className="grid min-h-dvh place-items-center bg-stone-100 p-4">
       <div className="w-full max-w-sm overflow-hidden rounded-[2.5rem] border-8 border-stone-900 bg-white shadow-2xl">
-        <div className="flex items-center gap-2 bg-stone-900 px-5 py-3 text-sm text-white"><Smartphone className="size-4" /> Test phone · SMS inbox</div>
+        <div className="flex items-center gap-2 bg-stone-900 px-5 py-3 text-sm text-white"><Smartphone className="size-4" /> Test phone · SMS and WhatsApp</div>
         <div className="border-b p-3">
           <Input placeholder="10 digit number" inputMode="numeric" maxLength={10} value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} data-testid="sms-phone" />
         </div>
         <ul className="h-[32rem] space-y-3 overflow-auto bg-stone-50 p-3">
           {(q.data?.items ?? []).map((m) => (
-            <li key={m.id} className="rounded-2xl rounded-tl-sm bg-white p-3 text-sm shadow-sm" data-testid="sms">
-              <div className="mb-1 flex items-center gap-1 text-[11px] text-stone-500"><MessageSquare className="size-3" /> PTCHUP · {when(m.created_at)}</div>
+            <li key={m.id} className={m.channel === "whatsapp" ? "rounded-2xl rounded-tl-sm bg-[#e7f6ec] p-3 text-sm shadow-sm" : "rounded-2xl rounded-tl-sm bg-white p-3 text-sm shadow-sm"} data-testid={m.channel === "whatsapp" ? "whatsapp" : "sms"}>
+              <div className="mb-1 flex items-center gap-1 text-[11px] text-stone-500"><MessageSquare className="size-3" /> {m.channel === "whatsapp" ? "WhatsApp · Patch Up" : "PTCHUP"} · {when(m.created_at)}</div>
               {link(m.body)}
             </li>
           ))}

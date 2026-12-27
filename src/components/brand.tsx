@@ -21,11 +21,12 @@ export function Logo({ className }: { className?: string }) {
   );
 }
 
-export function Wordmark({ className }: { className?: string }) {
+// compact: just the pot on narrow phones, so the header keeps room for language and sign in
+export function Wordmark({ className, compact }: { className?: string; compact?: boolean }) {
   return (
     <span className={cn("inline-flex items-center gap-2", className)}>
       <Logo />
-      <span className="font-heading text-xl font-semibold tracking-tight">
+      <span className={cn("font-heading text-xl font-semibold tracking-tight", compact && "hidden min-[420px]:inline")}>
         Patch <span className="text-primary">Up</span>
       </span>
     </span>

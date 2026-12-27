@@ -25,7 +25,7 @@ export function QuoteCard({ religion, className, intervalMs = 12000 }: { religio
               {q.original}
             </p>
           )}
-          <blockquote className="font-heading text-lg leading-snug">“{q.meaning}”</blockquote>
+          <blockquote dir="ltr" className="font-heading text-lg leading-snug">“{q.meaning}”</blockquote>
           <figcaption className="mt-3 text-sm font-medium text-primary">{q.ref}</figcaption>
         </motion.figure>
       </AnimatePresence>

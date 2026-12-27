@@ -1,4 +1,5 @@
 "use client";
+import { WhatsAppToggle } from "@/components/reach";
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
 import { motion } from "motion/react";
@@ -78,6 +79,7 @@ export default function UserHome() {
           })}
         </div>
       </section>
+      <WhatsAppToggle source="/whatsapp" />
     </div>
   );
 }

@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { CaseCode } from "@/components/case-code";
 import { useNow } from "@/lib/use-now";
 import { BoardCard, MediatorCard, PanelNotes, UnderstandingCard } from "./panel-tools";
+import { IntakeCallCard } from "./reach";
 
 interface Sitting {
   id: string;
@@ -360,6 +361,8 @@ export function CaseWorkspace({ id }: { id: string }) {
               />
             </>
           )}
+
+          {c.myRole !== "owner" && <IntakeCallCard call={c.intakeCall} />}
 
           {/* the story */}
           <section className="rounded-3xl border bg-card p-6">
