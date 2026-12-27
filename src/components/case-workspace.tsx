@@ -25,6 +25,7 @@ import { cn } from "@/lib/utils";
 import { CaseCode } from "@/components/case-code";
 import { useNow } from "@/lib/use-now";
 import { BoardCard, MediatorCard, PanelNotes, UnderstandingCard } from "./panel-tools";
+import { SponsorsCard } from "./sponsors";
 import { IntakeCallCard } from "./reach";
 
 interface Sitting {
@@ -428,6 +429,7 @@ export function CaseWorkspace({ id }: { id: string }) {
 
           {isExpert && c.myExpertStatus === "accepted" && c.status !== "awaiting_panel" && <PanelNotes caseId={id} sittings={c.sittings} meId={me!.id} />}
           {isOwner && (c.status === "awaiting_panel" || c.status === "active") && <MediatorCard caseId={id} mediator={c.mediator} editable onChange={refresh} />}
+          {isOwner && (c.status === "awaiting_panel" || c.status === "active") && <SponsorsCard caseId={id} caseName={c.displayName} />}
           {!isOwner && c.mediator && <MediatorCard caseId={id} mediator={c.mediator} editable={false} onChange={refresh} />}
 
           {c.status !== "awaiting_panel" && (isOwner || c.myExpertStatus === "accepted") && <RecordingsCard source={`/cases/${id}/recordings`} viewer={me?.name ?? "Patch Up"} />}
@@ -445,7 +447,10 @@ export function CaseWorkspace({ id }: { id: string }) {
               <ul className="space-y-2 text-sm">
                 {pays.data.payments.map((p) => (
                   <li key={p.id} className="flex justify-between gap-3">
-                    <span className="truncate text-muted-foreground">{p.label}</span>
+                    <span className="min-w-0 text-muted-foreground">
+                      <span className="block truncate">{p.label}</span>
+                      {p.payerName && <span className="block text-xs text-emerald-700" data-testid="paid-by">Paid by {p.payerName}{p.payerKind === "credit" ? " (paid ahead)" : ""}</span>}
+                    </span>
                     <span className="shrink-0 text-right">
                       {rupees(p.amountPaise)}
                       {p.refundedPaise > 0 && <span className="block text-xs text-emerald-700">−{rupees(p.refundedPaise)} refunded</span>}
@@ -591,9 +596,9 @@ function PayDialog({ sitting, experts, onClose, onDone }: { sitting: Sitting; ex
             onClick={async () => {
               setBusy(true);
               try {
-                const r = await api<{ payment: { id: string } | null; free: boolean }>("/payments/checkout", { body: { sittingId: sitting.id } });
-                if (r.payment && !r.free) await api(`/payments/${r.payment.id}/confirm`, { body: { method } });
-                toast.success(r.free ? "No payment needed. This sitting is free." : "Paid. See you in the sitting.");
+                const r = await api<{ payment: { id: string } | null; free: boolean; credit?: { from: string } }>("/payments/checkout", { body: { sittingId: sitting.id } });
+                if (r.payment && !r.free && !r.credit) await api(`/payments/${r.payment.id}/confirm`, { body: { method } });
+                toast.success(r.free ? "No payment needed. This sitting is free." : r.credit ? `Paid from what ${r.credit.from} paid ahead. See you in the sitting.` : "Paid. See you in the sitting.");
                 onDone();
               } catch (e) {
                 toast.error((e as ApiError).message);
