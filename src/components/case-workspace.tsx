@@ -23,6 +23,8 @@ import { daysLeft, perMin, rupees, when } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { CaseCode } from "@/components/case-code";
+import { useNow } from "@/lib/use-now";
+import { BoardCard, MediatorCard, PanelNotes, UnderstandingCard } from "./panel-tools";
 
 interface Sitting {
   id: string;
@@ -35,6 +37,7 @@ interface Sitting {
   billable: boolean;
   status: string;
   scheduledAt: string | null;
+  wasPaid?: boolean;
   actualMinutes: number | null;
   noJoin: boolean;
   iAmIn: boolean;
@@ -62,6 +65,8 @@ export function CaseWorkspace({ id }: { id: string }) {
   const pays = useQuery({ queryKey: ["payments", id], enabled: q.data?.case.myRole === "owner", queryFn: () => api<{ payments: any[]; totals: { paid: number; refunded: number } }>(`/payments?caseId=${id}`), refetchInterval: 10000 });
   const [ticket, setTicket] = useState<JoinTicket | null>(null);
   const [propose, setPropose] = useState<Sitting | null>(null);
+  const [moving, setMoving] = useState<Sitting | null>(null);
+  const now = useNow();
   const [payFor, setPayFor] = useState<Sitting | null>(null);
   const [closing, setClosing] = useState(false);
   const [replace, setReplace] = useState<{ id: string; kind: string } | null>(null);
@@ -255,6 +260,7 @@ export function CaseWorkspace({ id }: { id: string }) {
                             {s.minutes} min · {s.kind === "huddle" ? "Just the panel · free" : s.partyIds.map(partyName).join(", ")} · {s.expertIds.map(expertName).join(", ")}
                           </div>
                           {s.scheduledAt && s.status !== "cancelled" && <div className="mt-1 text-sm font-medium">{when(s.scheduledAt)}</div>}
+                          {s.status === "proposing" && s.wasPaid && <div className="mt-1 text-xs font-medium text-emerald-700">Being moved · already paid</div>}
                           {s.status === "completed" && s.billable && <div className="mt-1 text-xs text-muted-foreground">{s.noJoin ? "Not everyone joined · 90% refunded" : `${s.actualMinutes} of ${s.minutes} min used`}</div>}
                         </div>
                         <SittingStatus status={s.status} />
@@ -306,6 +312,11 @@ export function CaseWorkspace({ id }: { id: string }) {
                               <CreditCard className="size-4" /> {t("pay")}
                             </Button>
                           )}
+                          {isOwner && (s.status === "scheduled" || s.status === "paid") && s.scheduledAt && new Date(s.scheduledAt).getTime() - now >= 6 * 3600_000 && (
+                            <Button size="sm" variant="ghost" onClick={() => setMoving(s)} data-testid="reschedule">
+                              <CalendarPlus className="size-4" /> Move this sitting
+                            </Button>
+                          )}
                           {s.status === "paid" && s.iAmIn && (
                             windowOpen(s) ? (
                               <Button size="sm" disabled={busy === `join-${s.id}`} onClick={() => join(s)} data-testid="join-sitting">
@@ -322,6 +333,32 @@ export function CaseWorkspace({ id }: { id: string }) {
                 })}
               </ol>
             </section>
+          )}
+
+          {/* v3: the understanding note and the shared board */}
+          {(c.status === "active" || c.status === "closed" || c.status === "stalled") && (isOwner || c.myExpertStatus === "accepted") && (
+            <>
+              <UnderstandingCard
+                source={`/cases/${id}/understanding`}
+                ackPath={isOwner ? `/cases/${id}/understanding/ack` : undefined}
+                canWrite={isExpert}
+                writePath={`/cases/${id}/understanding`}
+                myPartyId={c.myPartyId}
+                caseName={c.displayName ?? c.title}
+                jointsDone={c.jointsCompleted}
+                active={c.status === "active"}
+              />
+              <BoardCard
+                source={`/cases/${id}/board`}
+                tickPath={(item) => `/cases/${id}/board/${item}/done`}
+                canAdd={isExpert}
+                addPath={`/cases/${id}/board`}
+                parties={c.parties}
+                myPartyId={c.myPartyId}
+                tickAny={isExpert}
+                active={c.status === "active"}
+              />
+            </>
           )}
 
           {/* the story */}
@@ -385,6 +422,10 @@ export function CaseWorkspace({ id }: { id: string }) {
             </div>
           )}
 
+          {isExpert && c.myExpertStatus === "accepted" && c.status !== "awaiting_panel" && <PanelNotes caseId={id} sittings={c.sittings} meId={me!.id} />}
+          {isOwner && (c.status === "awaiting_panel" || c.status === "active") && <MediatorCard caseId={id} mediator={c.mediator} editable onChange={refresh} />}
+          {!isOwner && c.mediator && <MediatorCard caseId={id} mediator={c.mediator} editable={false} onChange={refresh} />}
+
           {c.status !== "awaiting_panel" && (isOwner || c.myExpertStatus === "accepted") && <RecordingsCard source={`/cases/${id}/recordings`} viewer={me?.name ?? "Patch Up"} />}
 
           {((isExpert && c.myExpertStatus === "accepted") || isOwner) && c.status !== "cancelled" && (
@@ -420,6 +461,7 @@ export function CaseWorkspace({ id }: { id: string }) {
       </div>
 
       {propose && <ProposeDialog caseId={id} sitting={propose} deadline={c.deadlineAt} onClose={() => setPropose(null)} onDone={() => { setPropose(null); refresh(); }} />}
+      {moving && <ProposeDialog caseId={id} sitting={moving} deadline={c.deadlineAt} reschedule onClose={() => setMoving(null)} onDone={() => { setMoving(null); refresh(); }} />}
       {payFor && <PayDialog sitting={payFor} experts={experts} onClose={() => setPayFor(null)} onDone={() => { setPayFor(null); refresh(); }} />}
       {closing && <CloseDialog caseId={id} jointsDone={c.jointsCompleted} onClose={() => setClosing(false)} onDone={() => { setClosing(false); refresh(); }} />}
       {reporting && <ReportDialog caseId={id} target={reporting} onClose={() => setReporting(null)} />}
@@ -428,9 +470,9 @@ export function CaseWorkspace({ id }: { id: string }) {
   );
 }
 
-function ProposeDialog({ caseId, sitting, deadline, onClose, onDone }: { caseId: string; sitting: Sitting; deadline: string; onClose: () => void; onDone: () => void }) {
+function ProposeDialog({ caseId, sitting, deadline, reschedule, onClose, onDone }: { caseId: string; sitting: Sitting; deadline: string; reschedule?: boolean; onClose: () => void; onDone: () => void }) {
   const [times, setTimes] = useState<string[]>(() => {
-    if (sitting.options.length) return sitting.options.map((o) => toLocalInput(new Date(o.startsAt)));
+    if (sitting.options.length && !reschedule) return sitting.options.map((o) => toLocalInput(new Date(o.startsAt)));
     const base = new Date(Date.now() + 24 * 3600_000);
     base.setMinutes(0, 0, 0);
     return [toLocalInput(base)];
@@ -440,8 +482,12 @@ function ProposeDialog({ caseId, sitting, deadline, onClose, onDone }: { caseId:
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>Propose times</DialogTitle>
-          <DialogDescription>{sitting.label} · {sitting.minutes} minutes. Suggest up to five times; the panel will tick the ones that suit them. Before {when(deadline)}.</DialogDescription>
+          <DialogTitle>{reschedule ? "Move this sitting" : "Propose times"}</DialogTitle>
+          <DialogDescription>
+            {reschedule
+              ? <>{sitting.label} is on {when(sitting.scheduledAt)}. Suggest new times and the panel will tick the ones that suit them.{sitting.status === "paid" ? " Your payment carries over." : ""} Sittings can be moved up to 6 hours before they start.</>
+              : <>{sitting.label} · {sitting.minutes} minutes. Suggest up to five times; the panel will tick the ones that suit them. Before {when(deadline)}.</>}
+          </DialogDescription>
         </DialogHeader>
         <div className="space-y-2">
           {times.map((v, i) => (
@@ -467,8 +513,8 @@ function ProposeDialog({ caseId, sitting, deadline, onClose, onDone }: { caseId:
             onClick={async () => {
               setBusy(true);
               try {
-                await api(`/cases/${caseId}/sittings/${sitting.id}/options`, { body: { times: times.map((x) => new Date(x).toISOString()) } });
-                toast.success("Times sent to your panel");
+                await api(`/cases/${caseId}/sittings/${sitting.id}/${reschedule ? "reschedule" : "options"}`, { body: { times: times.map((x) => new Date(x).toISOString()) } });
+                toast.success(reschedule ? "New times sent. Everyone will hear once a time is set." : "Times sent to your panel");
                 onDone();
               } catch (e) {
                 toast.error((e as ApiError).message);
@@ -604,7 +650,7 @@ function ReplaceDialog({ caseId, kind, oldId, exclude, onClose, onDone }: { case
     <Dialog open onOpenChange={(o) => !o && onClose()}>
       <DialogContent className="max-h-[90dvh] overflow-auto sm:max-w-2xl">
         <DialogHeader>
-          <DialogTitle>Choose another {kind === "scholar" ? "scholar" : "counsellor"}</DialogTitle>
+          <DialogTitle>Choose another {kind === "scholar" ? "scholar" : "psychologist"}</DialogTitle>
         </DialogHeader>
         <div className="grid gap-3 sm:grid-cols-2">
           {(q.data?.experts ?? []).filter((e) => !exclude.includes(e.id)).map((e) => (

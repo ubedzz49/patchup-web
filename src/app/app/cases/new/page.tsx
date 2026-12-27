@@ -74,6 +74,9 @@ export default function NewCase() {
   const [view, setView] = useState<string | null>(null);
   const [langFilter, setLangFilter] = useState<string>("");
   const [shareRec, setShareRec] = useState(true);
+  const [medOn, setMedOn] = useState(false);
+  const [medName, setMedName] = useState("");
+  const [medPhone, setMedPhone] = useState("");
   const [agree, setAgree] = useState(false);
 
   const effectiveParties = parties.map((p, i) => (ownerIsParty && i === 0 ? { ...p, name: me?.name ?? p.name, religion: p.religion || me?.religion || "" } : p));
@@ -102,7 +105,7 @@ export default function NewCase() {
   function canNext(): boolean {
     if (step === 0) return Object.values(screening).every((v) => v !== null);
     if (step === 1) return !!category && !!subType && title.trim().length >= 3 && description.trim().length >= 20;
-    if (step === 2) return effectiveParties.every((p, i) => p.name.trim().length >= 2 && p.relation.trim().length >= 2 && ((ownerIsParty && i === 0) || /^[6-9]\d{9}$/.test(p.phone)));
+    if (step === 2) return effectiveParties.every((p, i) => p.name.trim().length >= 2 && p.relation.trim().length >= 2 && ((ownerIsParty && i === 0) || /^[6-9]\d{9}$/.test(p.phone))) && (!medOn || (medName.trim().length >= 2 && /^[6-9]\d{9}$/.test(medPhone)));
     if (step === 3) return !!psych && (!wantsScholar || scholars.length >= 1);
     return agree;
   }
@@ -151,6 +154,7 @@ export default function NewCase() {
           scholarIds: wantsScholar ? scholars : [],
           shareRecordings: shareRec,
           acceptTerms: true,
+          ...(medOn ? { mediator: { name: medName.trim(), phone: medPhone } } : {}),
         },
       });
       toast.success("Sent to your panel");
@@ -327,6 +331,21 @@ export default function NewCase() {
                   </div>
                 );
               })}
+              <div className="rounded-2xl border border-dashed bg-card p-5" data-testid="mediator-block">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="text-sm font-semibold">Is there someone both sides respect?</div>
+                    <div className="text-xs text-muted-foreground">An elder, an uncle, a family friend. They can sit in on the family sittings as a mediator, for free, without an account. Optional.</div>
+                  </div>
+                  <Switch checked={medOn} onCheckedChange={setMedOn} data-testid="mediator-toggle" />
+                </div>
+                {medOn && (
+                  <div className="mt-4 grid gap-4 sm:grid-cols-2">
+                    <div className="space-y-2"><Label>Their name</Label><Input value={medName} onChange={(e) => setMedName(e.target.value)} maxLength={80} placeholder="e.g. Chacha Rafiq" data-testid="mediator-name-input" /></div>
+                    <div className="space-y-2"><Label>Mobile</Label><Input inputMode="numeric" maxLength={10} placeholder="10 digits" value={medPhone} onChange={(e) => setMedPhone(e.target.value.replace(/\D/g, ""))} data-testid="mediator-phone-input" /></div>
+                  </div>
+                )}
+              </div>
             </section>
           )}
 
@@ -345,14 +364,14 @@ export default function NewCase() {
                 <h2 className="mb-3 text-xl font-semibold">Psychologist <span className="text-sm font-normal text-muted-foreground">(always part of the panel)</span></h2>
                 <div className="grid gap-3 md:grid-cols-2">
                   {(psychQ.data?.experts ?? []).map((e) => <ExpertCard key={e.id} e={e} selected={psych === e.id} onSelect={() => setPsych(e.id)} onView={() => setView(e.id)} />)}
-                  {psychQ.data && psychQ.data.experts.length === 0 && <p className="text-sm text-muted-foreground">No counsellor matches this language yet. Try another language.</p>}
+                  {psychQ.data && psychQ.data.experts.length === 0 && <p className="text-sm text-muted-foreground">No psychologist matches this language yet. Try another language.</p>}
                 </div>
               </div>
               <div className="rounded-2xl border bg-card p-5">
                 <div className="flex items-center justify-between">
                   <div>
                     <div className="font-semibold">Include a religious scholar</div>
-                    <div className="text-sm text-muted-foreground">Optional. Some families find guidance from their faith helps. Others just need a counsellor.</div>
+                    <div className="text-sm text-muted-foreground">Optional. Some families find guidance from their faith helps. Others just need a psychologist.</div>
                   </div>
                   <Switch checked={wantsScholar} onCheckedChange={(v) => { setWantsScholar(v); if (!v) setScholars([]); }} data-testid="wants-scholar" />
                 </div>

@@ -1,4 +1,5 @@
 "use client";
+import { Testimonials } from "./panel-tools";
 import { useQuery } from "@tanstack/react-query";
 import { BadgeCheck, BookOpen, Brain, Check, Languages, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -123,6 +124,7 @@ export function ExpertProfileDialog({ id, onClose }: { id: string | null; onClos
               <div><span className="text-muted-foreground">Helps with:</span> {e.categories.map((c) => catLabel(c)).join(", ")}</div>
               <div><span className="text-muted-foreground">Rate:</span> {e.freeCasesLeft > 0 ? `Free for ${e.freeCasesLeft} more case(s), then ${perMin(e.ratePaise)}` : perMin(e.ratePaise)}</div>
             </div>
+            <Testimonials expertId={e.id} limit={4} title="What families said" />
           </>
         )}
       </DialogContent>

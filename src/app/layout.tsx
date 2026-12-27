@@ -9,7 +9,7 @@ const deva = Noto_Sans_Devanagari({ subsets: ["devanagari"], variable: "--font-d
 
 export const metadata: Metadata = {
   title: "Patch Up · Talk today, so you don't regret tomorrow",
-  description: "Guided, private conversations for families, relatives and friends, with a counsellor and a scholar of your faith.",
+  description: "Guided, private conversations for families, relatives and friends, with a psychologist and, if you wish, a scholar of your faith.",
 };
 export const viewport: Viewport = { themeColor: "#fbf6ef", width: "device-width", initialScale: 1 };
 

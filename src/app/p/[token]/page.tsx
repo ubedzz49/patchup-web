@@ -17,6 +17,7 @@ import { when } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/use-now";
 import { CaseCode } from "@/components/case-code";
+import { BoardCard, UnderstandingCard } from "@/components/panel-tools";
 
 export default function PartyPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -64,7 +65,7 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
           <Heart className="size-8 text-white/80" />
           <h1 className="mt-4 text-3xl font-semibold" data-testid="party-hello">Namaste, {d.party.name}</h1>
           <p className="mt-3 text-primary-foreground/90">
-            {d.case.registeredBy} has asked for a calm, guided conversation with you{d.experts.length ? `, with ${d.experts.length === 1 ? "a counsellor" : "a counsellor and a scholar"} present` : ""}. Nobody is judging you. Everyone gets a fair chance to be heard.
+            {d.case.registeredBy} has asked for a calm, guided conversation with you{d.experts.length ? `, with ${d.experts.length === 1 ? "a psychologist" : "a psychologist and a scholar"} present` : ""}. Nobody is judging you. Everyone gets a fair chance to be heard.
           </p>
         </motion.div>
 
@@ -114,6 +115,12 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
             })}
           </ul>
         </section>
+        {d.case.status !== "awaiting_panel" && (
+          <>
+            <UnderstandingCard source={`/public/party/${token}/understanding`} ackPath={`/public/party/${token}/understanding/ack`} canWrite={false} myPartyId={d.party.id} caseName={d.case.displayName ?? d.case.title} jointsDone={0} active={d.case.status === "active"} auth={false} />
+            <BoardCard source={`/public/party/${token}/board`} tickPath={(item) => `/public/party/${token}/board/${item}/done`} canAdd={false} parties={d.parties} myPartyId={d.party.id} tickAny={false} active={d.case.status === "active"} auth={false} />
+          </>
+        )}
         <RecordingsCard source={`/public/party/${token}/recordings`} viewer={d.party.name} />
         <QuoteCard religion={null} />
         <p className="text-center text-xs text-muted-foreground">Sittings are recorded for everyone&apos;s safety. Patch Up is not legal mediation or medical care. In an emergency call 112.</p>
