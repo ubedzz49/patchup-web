@@ -14,6 +14,7 @@ import { api, ApiError } from "@/lib/api";
 import { perMin, rupees, when } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { useNow } from "@/lib/use-now";
+import { CaseCode } from "@/components/case-code";
 
 const TABS = [
   { id: "verify", label: "Verification", icon: ShieldCheck },
@@ -83,7 +84,7 @@ function Verify() {
           return (
             <tr key={e.id} data-testid="verify-row">
               <td className={td}><div className="flex items-center gap-3"><Avatar name={e.name ?? "?"} role={e.role} /><div><div className="font-medium">{e.name}</div><div className="text-xs text-muted-foreground">{e.qualification}</div></div></div></td>
-              <td className={td}>{e.role === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Counsellor"}</td>
+              <td className={td}>{e.role === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Psychologist"}</td>
               <td className={td}>{perMin(e.ratePaise)}</td>
               <td className={td}>{e.submittedAt ? when(e.submittedAt) : "-"}{late && <div className="text-xs font-medium text-destructive">Near 24h limit</div>}</td>
               <td className={cn(td, "text-right")}><Button size="sm" variant="outline" onClick={() => setOpen(e.id)} data-testid="verify-open">Review</Button></td>
@@ -169,7 +170,7 @@ function Cases() {
     <Table head={["Case", "Type", "Panel", "Sittings", "Status", "Opened"]} empty={q.data?.cases.length === 0}>
       {(q.data?.cases ?? []).map((c) => (
         <tr key={c.id} data-testid="admin-case">
-          <td className={cn(td, "font-medium")}>{c.title}</td>
+          <td className={td}><div className="font-medium">{c.display_name ?? c.title}</div><CaseCode code={c.code} className="mt-1" /></td>
           <td className={td}>{catLabel(c.category)}</td>
           <td className={td}>{c.panel || "-"}</td>
           <td className={td}>{c.done} / {c.total}</td>
@@ -198,7 +199,7 @@ function UsersTab() {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap gap-2">
-        {[["", "All"], ["user", "Families"], ["psychologist", "Counsellors"], ["scholar", "Scholars"]].map(([r, l]) => (
+        {[["", "All"], ["user", "Families"], ["psychologist", "Psychologists"], ["scholar", "Scholars"]].map(([r, l]) => (
           <Button key={r} size="sm" variant={role === r ? "default" : "outline"} onClick={() => setRole(r)}>{l}</Button>
         ))}
         <Input className="ml-auto w-60" placeholder="Search name or phone" value={search} onChange={(e) => setSearch(e.target.value)} />
@@ -326,7 +327,7 @@ function Reports() {
             <td className={td}><div className="font-medium">{r.against.name}</div><div className="text-xs capitalize text-muted-foreground">{r.against.kind === "user" ? "family" : "expert"}</div></td>
             <td className={td}>{r.reporter.name}</td>
             <td className={td}><span className="rounded-full bg-destructive/10 px-2 py-0.5 text-xs font-medium text-destructive">{REASON[r.reason] ?? r.reason}</span><div className="mt-1 text-xs text-muted-foreground">{SOURCE[r.source]}</div></td>
-            <td className={td}>{r.caseTitle}</td>
+            <td className={td}><div>{r.caseTitle}</div><CaseCode code={r.caseCode} className="mt-1" /></td>
             <td className={td}>{when(r.createdAt)}</td>
             <td className={cn(td, "text-right")}><Button size="sm" variant="outline" onClick={() => setOpen(r)} data-testid="report-open">Review</Button></td>
           </tr>
@@ -346,7 +347,7 @@ function ReportReview({ report, onClose }: { report: any; onClose: () => void })
     setBusy(true);
     try {
       const r = await api<{ caseClosed: boolean }>(`/admin/reports/${report.id}/resolve`, { body: { decision, note } });
-      toast.success(decision === "dismiss" ? "Report dismissed" : r.caseClosed ? "Confirmed. Case closed, transcript sent to every party." : "Report confirmed");
+      toast.success(decision === "dismiss" ? "Report dismissed" : r.caseClosed ? "Confirmed. Case closed, transcript sent to everyone in the case." : "Report confirmed");
       qc.invalidateQueries({ queryKey: ["admin-reports"] });
       onClose();
     } catch (e) {
@@ -401,7 +402,7 @@ function ReportReview({ report, onClose }: { report: any; onClose: () => void })
           {report.status === "open" && (
             <>
               <Textarea placeholder="Your decision note (kept on record)" value={note} onChange={(e) => setNote(e.target.value)} data-testid="resolve-note" />
-              {closesCase && <p className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive">Confirming closes this case for a conduct breach: no refund for paid sittings, and the chat transcript is sent to every party by SMS.</p>}
+              {closesCase && <p className="rounded-xl bg-destructive/10 p-3 text-xs text-destructive">Confirming closes this case for a conduct breach: no refund for paid sittings, and the chat transcript is sent to everyone in the case by SMS.</p>}
             </>
           )}
         </div>

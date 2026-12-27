@@ -15,7 +15,7 @@ const SITTING: Record<string, [string, string]> = {
   missed: ["Missed", "bg-rose-100 text-rose-900"],
   cancelled: ["Cancelled", "bg-stone-200 text-stone-700"],
 };
-export const OUTCOME: Record<string, string> = { resolved: "Resolved", partly: "Partly resolved", unresolved: "Not resolved", party_no_show: "Other party did not join", violation: "Closed for conduct", cancelled: "Cancelled" };
+export const OUTCOME: Record<string, string> = { resolved: "Resolved", partly: "Partly resolved", unresolved: "Not resolved", party_no_show: "The other side didn't join", violation: "Closed for conduct", cancelled: "Cancelled" };
 
 export function CaseStatus({ status, outcome }: { status: string; outcome?: string | null }) {
   const [label, cls] = CASE[status] ?? [status, "bg-muted"];

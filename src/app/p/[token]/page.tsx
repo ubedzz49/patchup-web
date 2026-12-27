@@ -16,6 +16,7 @@ import { api, ApiError } from "@/lib/api";
 import { when } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { useNow } from "@/lib/use-now";
+import { CaseCode } from "@/components/case-code";
 
 export default function PartyPage({ params }: { params: Promise<{ token: string }> }) {
   const { token } = use(params);
@@ -69,7 +70,8 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
 
         <section className="rounded-3xl border bg-card p-6">
           <div className="text-xs font-medium uppercase tracking-wide text-primary">{catLabel(d.case.category, lang)}</div>
-          <h2 className="mt-1 text-xl font-semibold">{d.case.title}</h2>
+          <h2 className="mt-1 text-xl font-semibold">{d.case.displayName ?? d.case.title}</h2>
+          <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><CaseCode code={d.case.code} /> <span>“{d.case.title}”</span></p>
           <p className="mt-3 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">{d.case.description}</p>
           {d.experts.length > 0 && (
             <div className="mt-5 grid gap-2 sm:grid-cols-2">
@@ -78,7 +80,7 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
                   {e.kind === "scholar" ? <BookOpen className="size-4 text-primary" /> : <Brain className="size-4 text-primary" />}
                   <div>
                     <div className="font-medium">{e.name}</div>
-                    <div className="text-xs text-muted-foreground">{e.kind === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Counsellor"}</div>
+                    <div className="text-xs text-muted-foreground">{e.kind === "scholar" ? `Scholar · ${religionLabel(e.religion)}` : "Psychologist"}</div>
                   </div>
                 </div>
               ))}

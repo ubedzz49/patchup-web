@@ -86,7 +86,7 @@ export default function NewCase() {
   const allExperts = [...(psychQ.data?.experts ?? []), ...(scholarQ.data?.experts ?? [])];
   const byId = (id: string | null) => allExperts.find((e) => e.id === id);
 
-  // price if every billed minute is used: 1-on-1s, joint sessions and check-ins (huddles free)
+  // price if every billed minute is used: 1-on-1s, family sittings and check-ins (panel prep free)
   const estimate = useMemo(() => {
     const p = byId(psych);
     if (!p) return null;
@@ -292,8 +292,8 @@ export default function NewCase() {
                 return (
                   <div key={i} className="rounded-2xl border bg-card p-5" data-testid={`party-${i}`}>
                     <div className="mb-4 flex items-center gap-2">
-                      <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{String.fromCharCode(65 + i)}</span>
-                      <span className="font-semibold">{mine ? "You" : `Person ${String.fromCharCode(65 + i)}`}</span>
+                      <span className="grid size-8 place-items-center rounded-full bg-primary/10 text-sm font-semibold text-primary">{((mine ? me?.name : p.name)?.trim()[0] ?? String.fromCharCode(65 + i)).toUpperCase()}</span>
+                      <span className="font-semibold">{mine ? "You" : p.name.trim().split(/\s+/)[0] || `Person ${String.fromCharCode(65 + i)}`}</span>
                     </div>
                     <div className="grid gap-4 sm:grid-cols-3">
                       <div className="space-y-2">
@@ -342,7 +342,7 @@ export default function NewCase() {
                 {LANGUAGES.map((l) => <Chip key={l.id} active={langFilter === l.id} onClick={() => setLangFilter(l.id)}>{l.label}</Chip>)}
               </div>
               <div>
-                <h2 className="mb-3 text-xl font-semibold">Counsellor <span className="text-sm font-normal text-muted-foreground">(always part of the panel)</span></h2>
+                <h2 className="mb-3 text-xl font-semibold">Psychologist <span className="text-sm font-normal text-muted-foreground">(always part of the panel)</span></h2>
                 <div className="grid gap-3 md:grid-cols-2">
                   {(psychQ.data?.experts ?? []).map((e) => <ExpertCard key={e.id} e={e} selected={psych === e.id} onSelect={() => setPsych(e.id)} onView={() => setView(e.id)} />)}
                   {psychQ.data && psychQ.data.experts.length === 0 && <p className="text-sm text-muted-foreground">No counsellor matches this language yet. Try another language.</p>}
@@ -419,7 +419,7 @@ export default function NewCase() {
                 <div className="rounded-2xl border border-gold/40 bg-accent/60 p-5">
                   <div className="text-sm text-accent-foreground">If every minute of every sitting is used</div>
                   <div className="font-heading text-3xl font-semibold" data-testid="estimate">{rupees(estimate)}</div>
-                  <div className="text-xs text-muted-foreground">Paid sitting by sitting. Unused minutes come back. Panel huddles are free.</div>
+                  <div className="text-xs text-muted-foreground">Paid sitting by sitting. Unused minutes come back. Panel prep time is free.</div>
                 </div>
               )}
               <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-card p-4">

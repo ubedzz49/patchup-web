@@ -112,7 +112,7 @@ export function AppShell({ roles, children, wide }: { roles: Role[]; children: R
     );
   }
   const nav = NAV[me.role] ?? [];
-  const roleLabel = me.role === "psychologist" ? "Counsellor" : me.role === "scholar" ? "Scholar" : me.role === "admin" ? "Admin" : null;
+  const roleLabel = me.role === "psychologist" ? "Psychologist" : me.role === "scholar" ? "Scholar" : me.role === "admin" ? "Admin" : null;
 
   return (
     <div className="min-h-dvh">
