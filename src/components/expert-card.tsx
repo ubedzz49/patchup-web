@@ -1,7 +1,8 @@
 "use client";
 import { Testimonials } from "./panel-tools";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, BookOpen, Brain, Check, HeartHandshake, Languages, Star } from "lucide-react";
+import { motion } from "motion/react";
+import { BadgeCheck, BookOpen, Brain, Check, HeartHandshake, Languages, Star, Target } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SuccessBar } from "./success-bar";
@@ -25,6 +26,34 @@ export interface Expert {
   freeCasesLeft: number;
   stats: { casesTaken: number; closed: number; resolved: number; partly: number; unresolved: number; successRate: number | null };
   rating?: { average: number | null; count: number };
+  // the expert's record in the kind of case the family is registering (when asked for)
+  focus?: CategoryRecord & { successRate: number | null };
+}
+
+export interface CategoryRecord {
+  category: string;
+  taken: number;
+  closed: number;
+  resolved: number;
+  partly: number;
+}
+
+// "4 of 5 resolved" / "2 ongoing, none finished yet" / "New to this kind of case"
+function recordWords(r: Pick<CategoryRecord, "taken" | "closed" | "resolved">) {
+  if (!r.taken) return "New to this kind of case";
+  if (!r.closed) return `${r.taken} ongoing, none finished yet`;
+  const ongoing = r.taken - r.closed;
+  return `${r.resolved} of ${r.closed} resolved${ongoing > 0 ? ` · ${ongoing} ongoing` : ""}`;
+}
+
+function RecordBar({ resolved, partly, closed, className }: { resolved: number; partly: number; closed: number; className?: string }) {
+  const pct = (n: number) => (closed ? (n / closed) * 100 : 0);
+  return (
+    <div className={cn("flex h-1.5 overflow-hidden rounded-full bg-muted", className)}>
+      <motion.div className="h-full bg-gradient-to-r from-primary to-gold" initial={{ width: 0 }} whileInView={{ width: `${pct(resolved)}%` }} viewport={{ once: true }} transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }} />
+      <motion.div className="h-full bg-gold/40" initial={{ width: 0 }} whileInView={{ width: `${pct(partly)}%` }} viewport={{ once: true }} transition={{ duration: 0.9, delay: 0.2 }} />
+    </div>
+  );
 }
 
 // "Resolved together": finished cases with another expert on the same panel (numbers only)
@@ -73,6 +102,15 @@ export function ExpertCard({ e, selected, onSelect, onView, paired }: { e: Exper
           <HeartHandshake className="size-3.5" /> {paired}
         </div>
       )}
+      {e.focus && (
+        <div className="mt-3 rounded-xl bg-accent/60 px-3 py-2" data-testid="focus-stat">
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <span className="inline-flex items-center gap-1 font-semibold text-accent-foreground"><Target className="size-3.5" /> {catLabel(e.focus.category)}</span>
+            <span className={cn("font-medium", e.focus.closed ? "text-foreground" : "text-muted-foreground")}>{recordWords(e.focus)}</span>
+          </div>
+          {e.focus.closed > 0 && <RecordBar className="mt-1.5" resolved={e.focus.resolved} partly={e.focus.partly} closed={e.focus.closed} />}
+        </div>
+      )}
       <SuccessBar className="mt-4" resolved={e.stats.resolved} closed={e.stats.closed} compact />
       <div className="mt-4 flex items-center justify-between">
         <div>
@@ -95,8 +133,8 @@ export function ExpertCard({ e, selected, onSelect, onView, paired }: { e: Exper
   );
 }
 
-export function ExpertProfileDialog({ id, onClose }: { id: string | null; onClose: () => void }) {
-  const q = useQuery({ queryKey: ["expert", id], enabled: !!id, queryFn: () => api<{ expert: Expert; byCategory: any[] }>(`/experts/${id}`) });
+export function ExpertProfileDialog({ id, onClose, focusCategory }: { id: string | null; onClose: () => void; focusCategory?: string | null }) {
+  const q = useQuery({ queryKey: ["expert", id], enabled: !!id, queryFn: () => api<{ expert: Expert; byCategory: CategoryRecord[] }>(`/experts/${id}`) });
   const e = q.data?.expert;
   return (
     <Dialog open={!!id} onOpenChange={(o) => !o && onClose()}>
@@ -122,19 +160,7 @@ export function ExpertProfileDialog({ id, onClose }: { id: string | null; onClos
               ))}
             </div>
             <SuccessBar resolved={e.stats.resolved} closed={e.stats.closed} />
-            {(q.data?.byCategory ?? []).length > 0 && (
-              <div>
-                <div className="mb-2 text-sm font-semibold">Record by type of case</div>
-                <ul className="space-y-2">
-                  {q.data!.byCategory.map((c) => (
-                    <li key={c.category} className="flex items-center justify-between rounded-lg border px-3 py-2 text-sm">
-                      <span>{catLabel(c.category)}</span>
-                      <span className="text-muted-foreground">{c.closed ? `${c.resolved} of ${c.closed} resolved` : `${c.taken} ongoing`}</span>
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
+            <CategoryRecords rows={q.data?.byCategory ?? []} focus={focusCategory ?? null} />
             <div className="space-y-1 text-sm">
               <div><span className="text-muted-foreground">Qualification:</span> {e.qualification}</div>
               <div><span className="text-muted-foreground">Experience:</span> {e.yearsExperience} years</div>
@@ -184,6 +210,50 @@ export function ResolvedTogether({ expertId }: { expertId: string }) {
       <p className="-mt-1 text-xs text-muted-foreground">Finished family cases on the same panel. Numbers only, never case details.</p>
       {group("Psychologists", top.psychologists)}
       {group("Scholars", top.scholars)}
+    </section>
+  );
+}
+
+
+function CategoryRow({ r, mine }: { r: CategoryRecord; mine?: boolean }) {
+  return (
+    <li className={cn("rounded-xl border px-3 py-2.5", mine ? "border-primary/40 bg-primary/5 ring-1 ring-primary/20" : "bg-card")} data-testid={mine ? "category-record-focus" : "category-record"}>
+      <div className="flex items-center justify-between gap-3 text-sm">
+        <span className="flex items-center gap-2 font-medium">
+          {catLabel(r.category)}
+          {mine && <span className="rounded-full bg-primary px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary-foreground">Your type of case</span>}
+        </span>
+        <span className="shrink-0 text-xs text-muted-foreground">{recordWords(r)}</span>
+      </div>
+      {r.closed > 0 && (
+        <div className="mt-2 flex items-center gap-2">
+          <RecordBar className="flex-1" resolved={r.resolved} partly={r.partly} closed={r.closed} />
+          <span className="w-9 text-right font-heading text-sm font-semibold">{Math.round((r.resolved / r.closed) * 100)}%</span>
+        </div>
+      )}
+    </li>
+  );
+}
+
+// the expert's record in every kind of case they've taken, with the family's own kind pinned on top
+export function CategoryRecords({ rows, focus }: { rows: CategoryRecord[]; focus: string | null }) {
+  const pinned = focus ? rows.find((r) => r.category === focus) ?? { category: focus, taken: 0, closed: 0, resolved: 0, partly: 0 } : null;
+  const rest = rows.filter((r) => r.category !== focus);
+  if (!pinned && !rest.length) return null;
+  return (
+    <section data-testid="category-records">
+      <div className="mb-2 flex items-center justify-between">
+        <div className="text-sm font-semibold">Record by type of case</div>
+        <div className="flex items-center gap-3 text-[11px] text-muted-foreground">
+          <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-primary" />resolved</span>
+          <span className="inline-flex items-center gap-1"><span className="size-2 rounded-full bg-gold/40" />partly</span>
+        </div>
+      </div>
+      <ul className="space-y-2">
+        {pinned && <CategoryRow r={pinned} mine />}
+        {rest.map((r) => <CategoryRow key={r.category} r={r} />)}
+      </ul>
+      <p className="mt-1.5 text-[11px] text-muted-foreground">Finished cases only. Counts cases, never minutes.</p>
     </section>
   );
 }

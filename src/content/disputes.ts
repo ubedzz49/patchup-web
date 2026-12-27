@@ -102,7 +102,7 @@ export const DISPUTES: Record<string, DisputeStory> = {
     title: "Something else that's hard to talk about",
     lead: "Not every disagreement fits a category. If it's between people who once cared about each other, and it can still be solved by talking, we're here.",
     signs: ["You're not sure where to start", "It involves more than two people", "It's been going on for years", "You just want someone fair in the room"],
-    howWeHelp: ["Tell us your story in your own words, or record a voice note", "Prefer to talk? Ask us to call you, and we'll set things up together", "Choose a psychologist, and if you wish, a scholar of your faith"],
+    howWeHelp: ["Tell us your story in your own words, or record a voice note", "Prefer to talk? Ask us to call you, and we'll set things up together", "Choose a psychologist, a scholar of your faith, or both"],
     example: { who: "Many families", what: "Started without knowing what to call their problem.", after: "Found that talking with someone fair in the room was the first real step." },
     scholarNote: "Not sure if Patch Up is right for you? Book a free 10-minute call and we'll explain everything.",
   },
