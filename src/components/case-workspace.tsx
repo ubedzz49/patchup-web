@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { BookOpen, Brain, CalendarPlus, Check, CheckCircle2, Clock, CreditCard, Hourglass, Loader2, Lock, Plus, Sparkles, Trash2, Users, Video, X } from "lucide-react";
+import { BookOpen, Brain, CalendarPlus, Check, CheckCircle2, Clock, CreditCard, Flag, Hourglass, Loader2, Lock, Plus, Sparkles, Trash2, Users, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Chip } from "./chip";
 import { Chat } from "./chat";
 import { CallRoom, type JoinTicket } from "./call-room";
+import { RatePanel, RecordingsCard, ReportDialog } from "./trust";
 import { QuoteCard } from "./quote-card";
 import { CaseStatus, SittingStatus, OUTCOME } from "./status";
 import { Avatar, ExpertCard, ExpertProfileDialog, type Expert } from "./expert-card";
@@ -63,6 +64,7 @@ export function CaseWorkspace({ id }: { id: string }) {
   const [payFor, setPayFor] = useState<Sitting | null>(null);
   const [closing, setClosing] = useState(false);
   const [replace, setReplace] = useState<{ id: string; kind: string } | null>(null);
+  const [reporting, setReporting] = useState<{ kind: "expert"; id: string; name: string } | { kind: "user" } | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
   const refresh = () => {
     qc.invalidateQueries({ queryKey: ["case", id] });
@@ -115,6 +117,7 @@ export function CaseWorkspace({ id }: { id: string }) {
           quote={`“${quote.meaning}” · ${quote.ref}`}
           onLeave={() => { setTicket(null); refresh(); }}
           onEnd={isExpert ? async () => { const s = c.sittings.find((x: Sitting) => `sitting-${x.id}` === ticket.room); if (s) await api(`/cases/${id}/sittings/${s.id}/end`, { method: "POST", body: {} }); setTicket(null); refresh(); toast.success("Sitting ended"); } : undefined}
+          onStop={isExpert ? async (reason, details) => { const s = c.sittings.find((x: Sitting) => `sitting-${x.id}` === ticket.room); if (s) await api(`/cases/${id}/sittings/${s.id}/stop`, { body: { reason, details } }); setTicket(null); refresh(); toast.success("Sitting stopped. Our team will review it."); } : undefined}
         />
       )}
 
@@ -143,8 +146,14 @@ export function CaseWorkspace({ id }: { id: string }) {
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("rounded-3xl p-8", c.outcome === "resolved" ? "bg-gradient-to-br from-accent to-card border border-gold/40" : "border bg-card")} data-testid="closed-banner">
           <Sparkles className="size-8 text-gold" />
           <h2 className="mt-3 text-2xl font-semibold">{c.outcome === "resolved" || c.outcome === "partly" ? t("resolvedTitle") : t("unresolvedTitle")}</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Closed as “{OUTCOME[c.outcome]}”. {isOwner ? "Any unused amount has been refunded to you." : "Your payout for this case is released."}</p>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Closed as “{OUTCOME[c.outcome]}”.{" "}
+            {c.outcome === "violation" ? "The conduct terms were broken, so as agreed there is no refund." : isOwner ? "Any unused amount has been refunded to you." : "Your payout for this case is released."}
+          </p>
         </motion.div>
+      )}
+      {isOwner && c.status === "closed" && c.outcome !== "violation" && (
+        <RatePanel caseId={id} experts={experts.filter((e) => e.status === "accepted")} />
       )}
 
       {/* expert invitation */}
@@ -338,11 +347,23 @@ export function CaseWorkspace({ id }: { id: string }) {
                       </div>
                     </div>
                     <span className="text-xs font-medium">{e.isFree ? <span className="text-emerald-700">Free</span> : perMin(e.ratePaise)}</span>
+                    {isOwner && (
+                      <button className="text-muted-foreground transition hover:text-destructive" aria-label={`Report a problem with ${e.name}`} onClick={() => setReporting({ kind: "expert", id: e.id, name: e.name })} data-testid="report-expert">
+                        <Flag className="size-3.5" />
+                      </button>
+                    )}
                   </li>
                 ))}
               </ul>
+              {isExpert && c.myExpertStatus === "accepted" && (
+                <Button variant="ghost" size="sm" className="mt-3 w-full text-muted-foreground" onClick={() => setReporting({ kind: "user" })} data-testid="report-family">
+                  <Flag className="size-3.5" /> Report a concern about this family
+                </Button>
+              )}
             </div>
           )}
+
+          {c.status !== "awaiting_panel" && (isOwner || c.myExpertStatus === "accepted") && <RecordingsCard source={`/cases/${id}/recordings`} viewer={me?.name ?? "Patch Up"} />}
 
           {((isExpert && c.myExpertStatus === "accepted") || isOwner) && c.status !== "cancelled" && (
             <div>
@@ -379,6 +400,7 @@ export function CaseWorkspace({ id }: { id: string }) {
       {propose && <ProposeDialog caseId={id} sitting={propose} deadline={c.deadlineAt} onClose={() => setPropose(null)} onDone={() => { setPropose(null); refresh(); }} />}
       {payFor && <PayDialog sitting={payFor} experts={experts} onClose={() => setPayFor(null)} onDone={() => { setPayFor(null); refresh(); }} />}
       {closing && <CloseDialog caseId={id} jointsDone={c.jointsCompleted} onClose={() => setClosing(false)} onDone={() => { setClosing(false); refresh(); }} />}
+      {reporting && <ReportDialog caseId={id} target={reporting} onClose={() => setReporting(null)} />}
       {replace && <ReplaceDialog caseId={id} kind={replace.kind} oldId={replace.id} exclude={experts.map((e) => e.id)} onClose={() => setReplace(null)} onDone={() => { setReplace(null); refresh(); }} />}
     </div>
   );

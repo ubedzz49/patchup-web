@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { LiveKitRoom, RoomAudioRenderer, VideoConference } from "@livekit/components-react";
 import "@livekit/components-styles";
-import { Circle, LogOut, PhoneOff } from "lucide-react";
+import { Circle, LogOut, PhoneOff, ShieldAlert } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { StopDialog } from "./trust";
 
 export interface JoinTicket {
   serverUrl: string;
@@ -22,8 +23,9 @@ function wsUrl(serverUrl: string) {
   return `${proto}://${window.location.host}${serverUrl}`;
 }
 
-export function CallRoom({ ticket, onLeave, onEnd, quote }: { ticket: JoinTicket; onLeave: () => void; onEnd?: () => Promise<void>; quote?: string }) {
+export function CallRoom({ ticket, onLeave, onEnd, onStop, quote }: { ticket: JoinTicket; onLeave: () => void; onEnd?: () => Promise<void>; onStop?: (reason: string, details: string) => Promise<void>; quote?: string }) {
   const [elapsed, setElapsed] = useState(0);
+  const [stopping, setStopping] = useState(false);
   const [ending, setEnding] = useState(false);
   useEffect(() => {
     const start = new Date(ticket.startedAt).getTime();
@@ -49,6 +51,11 @@ export function CallRoom({ ticket, onLeave, onEnd, quote }: { ticket: JoinTicket
         <div className={`ml-auto font-mono text-sm ${over ? "text-amber-300" : "text-white/80"}`} data-testid="call-timer">
           {mm(elapsed)} / {ticket.plannedMinutes}:00
         </div>
+        {onStop && (
+          <Button size="sm" variant="ghost" className="text-red-300 hover:bg-red-500/20 hover:text-red-200" onClick={() => setStopping(true)} data-testid="stop-sitting">
+            <ShieldAlert className="size-4" /> Stop for safety
+          </Button>
+        )}
         {onEnd && (
           <Button
             size="sm"
@@ -77,6 +84,7 @@ export function CallRoom({ ticket, onLeave, onEnd, quote }: { ticket: JoinTicket
           <RoomAudioRenderer />
         </LiveKitRoom>
       </div>
+      {stopping && onStop && <StopDialog onStop={onStop} onClose={() => setStopping(false)} />}
     </div>,
     document.body,
   );
