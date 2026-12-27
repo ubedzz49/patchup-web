@@ -1,7 +1,7 @@
 "use client";
 import { Testimonials } from "./panel-tools";
 import { useQuery } from "@tanstack/react-query";
-import { BadgeCheck, BookOpen, Brain, Check, Languages, Star } from "lucide-react";
+import { BadgeCheck, BookOpen, Brain, Check, HeartHandshake, Languages, Star } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { SuccessBar } from "./success-bar";
@@ -27,12 +27,25 @@ export interface Expert {
   rating?: { average: number | null; count: number };
 }
 
+// "Resolved together": finished cases with another expert on the same panel (numbers only)
+export interface TogetherPartner {
+  id: string;
+  name: string;
+  kind: "psychologist" | "scholar";
+  cases: number;
+  mended: number;
+}
+export interface TogetherReply {
+  partners: TogetherPartner[];
+  top: { psychologists: TogetherPartner[]; scholars: TogetherPartner[] };
+}
+
 export function Avatar({ name, role, size = "md" }: { name: string; role: string; size?: "md" | "lg" }) {
   const bg = role === "scholar" ? "from-[#2e3a87] to-[#b8913b]" : role === "psychologist" ? "from-[#2f7d6d] to-[#8fb8a8]" : "from-primary to-gold";
   return <span className={cn("grid shrink-0 place-items-center rounded-full bg-gradient-to-br font-semibold text-white", bg, size === "lg" ? "size-16 text-xl" : "size-12 text-sm")}>{initials(name)}</span>;
 }
 
-export function ExpertCard({ e, selected, onSelect, onView }: { e: Expert; selected?: boolean; onSelect?: () => void; onView?: () => void }) {
+export function ExpertCard({ e, selected, onSelect, onView, paired }: { e: Expert; selected?: boolean; onSelect?: () => void; onView?: () => void; paired?: string }) {
   return (
     <div className={cn("flex flex-col rounded-2xl border bg-card p-5 transition", selected ? "border-primary ring-2 ring-primary/25" : "hover:shadow-md")} data-testid="expert-card">
       <div className="flex gap-3">
@@ -55,6 +68,11 @@ export function ExpertCard({ e, selected, onSelect, onView }: { e: Expert; selec
           </div>
         </div>
       </div>
+      {paired && (
+        <div className="mt-3 inline-flex items-center gap-1.5 self-start rounded-full bg-emerald-50 px-2.5 py-1 text-xs font-medium text-emerald-800 ring-1 ring-emerald-200" data-testid="paired-badge">
+          <HeartHandshake className="size-3.5" /> {paired}
+        </div>
+      )}
       <SuccessBar className="mt-4" resolved={e.stats.resolved} closed={e.stats.closed} compact />
       <div className="mt-4 flex items-center justify-between">
         <div>
@@ -124,10 +142,48 @@ export function ExpertProfileDialog({ id, onClose }: { id: string | null; onClos
               <div><span className="text-muted-foreground">Helps with:</span> {e.categories.map((c) => catLabel(c)).join(", ")}</div>
               <div><span className="text-muted-foreground">Rate:</span> {e.freeCasesLeft > 0 ? `Free for ${e.freeCasesLeft} more case(s), then ${perMin(e.ratePaise)}` : perMin(e.ratePaise)}</div>
             </div>
+            <ResolvedTogether expertId={e.id} />
             <Testimonials expertId={e.id} limit={4} title="What families said" />
           </>
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// the people an expert has mended families with: up to three psychologists and three scholars,
+// only those with at least one mended case, and nothing at all when there are none
+export function ResolvedTogether({ expertId }: { expertId: string }) {
+  const q = useQuery({ queryKey: ["together", expertId], queryFn: () => api<TogetherReply>(`/public/together/${expertId}`, { auth: false }) });
+  const top = q.data?.top;
+  if (!top || (!top.psychologists.length && !top.scholars.length)) return null;
+  const group = (title: string, list: TogetherPartner[]) =>
+    list.length > 0 && (
+      <div>
+        <div className="mb-1.5 text-xs font-medium uppercase tracking-wide text-muted-foreground">{title}</div>
+        <ul className="space-y-2">
+          {list.map((p) => (
+            <li key={p.id} className="flex items-center gap-3 rounded-xl border bg-card px-3 py-2" data-testid="together-row">
+              <Avatar name={p.name} role={p.kind} />
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-sm font-medium">{p.name}</div>
+                <div className="text-xs text-muted-foreground">{p.cases} {p.cases === 1 ? "case" : "cases"} together</div>
+              </div>
+              <div className="text-right">
+                <div className="font-heading text-lg font-semibold text-emerald-700">{p.mended}/{p.cases}</div>
+                <div className="text-[11px] text-muted-foreground">mended</div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  return (
+    <section className="space-y-3 rounded-2xl bg-emerald-50/60 p-4 ring-1 ring-emerald-100" data-testid="resolved-together">
+      <div className="flex items-center gap-2 text-sm font-semibold"><HeartHandshake className="size-4 text-emerald-700" /> Resolved together</div>
+      <p className="-mt-1 text-xs text-muted-foreground">Finished family cases on the same panel. Numbers only, never case details.</p>
+      {group("Psychologists", top.psychologists)}
+      {group("Scholars", top.scholars)}
+    </section>
   );
 }

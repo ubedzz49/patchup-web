@@ -12,12 +12,11 @@ import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Chip } from "./chip";
 import { api, ApiError } from "@/lib/api";
 import { when } from "@/lib/format";
+import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
-const LANGS = [["en", "English"], ["hi", "हिंदी"], ["ur", "اردو"]] as const;
 
 // ---------------------------------------------------------------------------------- gentle ways in
 export function GentleWays() {
@@ -51,7 +50,8 @@ export function GentleWays() {
 function CallbackDialog({ kind, onClose }: { kind: "intake" | "explain"; onClose: () => void }) {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
-  const [language, setLanguage] = useState<string>("hi");
+  // the call is in the language this person is reading the site in
+  const { lang: language } = useSession();
   const [bestTime, setBestTime] = useState("");
   const [note, setNote] = useState("");
   const [slot, setSlot] = useState<string | null>(null);
@@ -103,10 +103,6 @@ function CallbackDialog({ kind, onClose }: { kind: "intake" | "explain"; onClose
                 <div className="space-y-1.5"><Label htmlFor="cb-name">Your name</Label><Input id="cb-name" value={name} onChange={(e) => setName(e.target.value)} maxLength={80} data-testid="cb-name" /></div>
                 <div className="space-y-1.5"><Label htmlFor="cb-phone">Mobile</Label><Input id="cb-phone" inputMode="numeric" maxLength={10} placeholder="10 digits" value={phone} onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))} data-testid="cb-phone" /></div>
               </div>
-              <div className="space-y-1.5">
-                <Label>Language for the call</Label>
-                <div className="flex flex-wrap gap-2">{LANGS.map(([id, l]) => <Chip key={id} active={language === id} onClick={() => setLanguage(id)}>{l}</Chip>)}</div>
-              </div>
               {kind === "intake" ? (
                 <>
                   <div className="space-y-1.5"><Label htmlFor="cb-time">A good time to call <span className="font-normal text-muted-foreground">(optional)</span></Label><Input id="cb-time" value={bestTime} onChange={(e) => setBestTime(e.target.value)} placeholder="Weekday evenings after 7" maxLength={80} data-testid="cb-time" /></div>
@@ -156,7 +152,7 @@ export const FAQ: { q: string; a: string }[] = [
   { q: "Can someone we both respect sit in?", a: "Yes. You can add a trusted elder or friend as a mediator. They join the panel prep and the family sittings for free, without an account, and get an SMS before each one." },
   { q: "What kinds of disputes can't you take?", a: "Anything involving violence, threats, abuse, dowry demands, harassment, self-harm, or a matter already in court. These need protection, not a conversation. We'll show you helplines straight away." },
   { q: "How long does it take?", a: "Everything happens within 30 days: short one-to-ones, then three family sittings called Listening, Understanding and Mending. If things settle sooner, you can close the case after any family sitting." },
-  { q: "Which languages do you support?", a: "Sittings can be held in eleven languages: English, Hindi, Urdu, Bengali, Marathi, Gujarati, Punjabi, Tamil, Telugu, Kannada and Malayalam. Experts list the ones they speak, so you can choose a panel that talks the way your family does. The website itself is in English, Hindi and Urdu." },
+  { q: "Which languages do you support?", a: "Patch Up speaks English, Hindi, Urdu, Tamil, Telugu and Malayalam. Your case runs in the language you use the app in, and everyone in it gets their messages in that language. Every expert's profile shows the languages they speak, so you can choose a panel that talks the way your family does." },
   { q: "Can more than two people be in one case?", a: "Yes, up to four. Three brothers and a sister dividing a house, or a couple and both mothers: everyone gets their own one-on-ones and check-ins, and the family sittings run a little longer (75 minutes for three people, 90 for four) so every voice is heard." },
   { q: "Does an AI listen to our sittings?", a: "Only to help your panel take notes. After a sitting, the recording is turned into a transcript and a short summary that only your psychologist and scholar can see. They check it against what they heard; nobody else reads it, and it is deleted with the recordings, three days after the last sitting." },
 ];

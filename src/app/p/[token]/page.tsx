@@ -15,6 +15,7 @@ import { catLabel, religionLabel } from "@/content/catalog";
 import { api, ApiError } from "@/lib/api";
 import { when } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { useCaseLang } from "@/lib/use-case-lang";
 import { useNow } from "@/lib/use-now";
 import { CaseCode } from "@/components/case-code";
 import { BoardCard, UnderstandingCard } from "@/components/panel-tools";
@@ -27,6 +28,7 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
   const [ticket, setTicket] = useState<JoinTicket | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
   const q = useQuery({ queryKey: ["party", token], queryFn: () => api<any>(`/public/party/${token}`, { auth: false }), refetchInterval: 10000, retry: false });
+  useCaseLang(q.data?.case?.language);
 
   if (q.isError) {
     return (
@@ -66,7 +68,7 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
           <Heart className="size-8 text-white/80" />
           <h1 className="mt-4 text-3xl font-semibold" data-testid="party-hello">Namaste, {d.party.name}</h1>
           <p className="mt-3 text-primary-foreground/90">
-            {d.case.registeredBy} has asked for a calm, guided conversation with you{d.experts.length ? `, with ${d.experts.length === 1 ? "a psychologist" : "a psychologist and a scholar"} present` : ""}. Nobody is judging you. Everyone gets a fair chance to be heard.
+            {d.case.registeredBy} has asked for a calm, guided conversation with you{d.experts.length ? `, with ${panelWords(d.experts)} present` : ""}. Nobody is judging you. Everyone gets a fair chance to be heard.
           </p>
         </motion.div>
 
@@ -129,4 +131,12 @@ export default function PartyPage({ params }: { params: Promise<{ token: string 
       </main>
     </div>
   );
+}
+
+// "a psychologist", "a scholar", "a psychologist and a scholar", "a psychologist and two scholars"
+function panelWords(experts: { kind: string }[]) {
+  const psych = experts.some((e) => e.kind === "psychologist");
+  const scholars = experts.filter((e) => e.kind === "scholar").length;
+  const sch = scholars === 0 ? "" : scholars === 1 ? "a scholar" : "two scholars";
+  return [psych ? "a psychologist" : "", sch].filter(Boolean).join(" and ");
 }

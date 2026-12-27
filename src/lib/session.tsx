@@ -1,5 +1,5 @@
 "use client";
-import { type Lang } from "@/content/catalog";
+import { isLang, type Lang } from "@/content/catalog";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { api, tokenStore } from "./api";
@@ -33,7 +33,7 @@ const Ctx = createContext<Session | null>(null);
 function readLang(): Lang {
   try {
     const l = localStorage.getItem("patchup.lang");
-    return l === "hi" || l === "ur" ? l : "en";
+    return isLang(l) ? l : "en";
   } catch {
     return "en";
   }
@@ -72,14 +72,19 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
     document.documentElement.dir = lang === "ur" ? "rtl" : "ltr";
   }, [lang]);
 
-  const setLang = useCallback((l: Lang) => {
-    setLangState(l);
-    try {
-      localStorage.setItem("patchup.lang", l);
-    } catch {
-      /* private mode */
-    }
-  }, []);
+  // the app language is also the person's language: their cases and messages follow it
+  const setLang = useCallback(
+    (l: Lang) => {
+      setLangState(l);
+      try {
+        localStorage.setItem("patchup.lang", l);
+      } catch {
+        /* private mode */
+      }
+      if (token) api("/users/me", { method: "PATCH", body: { language: l } }).catch(() => {});
+    },
+    [token],
+  );
 
   const value = useMemo<Session>(
     () => ({
@@ -88,7 +93,7 @@ export function SessionProvider({ children }: { children: React.ReactNode }) {
       loading: !ready || (!!token && meQ.isLoading),
       lang,
       setLang,
-      t: (k) => COPY[k][lang],
+      t: (k) => (COPY[k] as Partial<Record<Lang, string>>)[lang] ?? COPY[k].en,
       signIn: (t) => {
         tokenStore.set(t);
         setToken(t);

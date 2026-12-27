@@ -182,6 +182,11 @@
   [lang="hi"] body {
     font-family: var(--font-deva), var(--font-sans), sans-serif;
   }
+  [lang="ta"] body { font-family: var(--font-tamil), var(--font-sans), sans-serif; }
+  [lang="te"] body { font-family: var(--font-telugu), var(--font-sans), sans-serif; }
+  [lang="ml"] body { font-family: var(--font-malayalam), var(--font-sans), sans-serif; }
+  /* the southern scripts run long: headings get a little more room */
+  :is([lang="ta"], [lang="te"], [lang="ml"]) :is(h1, h2) { line-height: 1.35; overflow-wrap: anywhere; }
   /* Urdu: Nastaliq needs room above and below each line */
   [lang="ur"] body, [lang="ur"] h1, [lang="ur"] h2, [lang="ur"] h3, [lang="ur"] .font-heading {
     font-family: var(--font-urdu), var(--font-sans), serif;
