@@ -55,6 +55,7 @@ export function RatePanel({ caseId, experts }: { caseId: string; experts: { id: 
 function RateCard({ caseId, expert, done, onDone }: { caseId: string; expert: { id: string; name: string; kind: string }; done?: { stars: number; comment: string }; onDone: () => void }) {
   const [stars, setStars] = useState(0);
   const [comment, setComment] = useState("");
+  const [testimonial, setTestimonial] = useState("");
   const [reason, setReason] = useState<string | null>(null);
   const [details, setDetails] = useState("");
   const [busy, setBusy] = useState(false);
@@ -62,7 +63,7 @@ function RateCard({ caseId, expert, done, onDone }: { caseId: string; expert: { 
   async function submit() {
     setBusy(true);
     try {
-      await api(`/cases/${caseId}/ratings`, { body: { expertId: expert.id, stars, comment: comment.trim() || undefined, problem: low ? { reason, details } : undefined } });
+      await api(`/cases/${caseId}/ratings`, { body: { expertId: expert.id, stars, comment: comment.trim() || undefined, testimonial: stars >= 4 && testimonial.trim() ? testimonial.trim() : undefined, problem: low ? { reason, details } : undefined } });
       toast.success(low ? "Thank you. Our team will look into what went wrong." : "Thank you for rating");
       onDone();
     } catch (e) {
@@ -89,7 +90,14 @@ function RateCard({ caseId, expert, done, onDone }: { caseId: string; expert: { 
       ) : (
         <div className="mt-4 space-y-3">
           <Stars value={stars} onChange={setStars} />
-          {stars > 0 && !low && <Textarea rows={2} placeholder="Anything you'd like to say? (optional)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} data-testid="rate-comment" />}
+          {stars > 0 && !low && <Textarea rows={2} placeholder="Anything you'd like to tell them? (optional, only they see it)" value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} data-testid="rate-comment" />}
+          {stars >= 4 && (
+            <div className="space-y-1.5 rounded-2xl border border-gold/40 bg-accent/40 p-3">
+              <div className="text-sm font-medium">Help another family find {expert.name.split(" ").slice(0, 2).join(" ")}</div>
+              <p className="text-xs text-muted-foreground">A few words on their public profile. We never show your name or your case.</p>
+              <Textarea rows={2} placeholder="She helped us listen to each other again…" value={testimonial} onChange={(e) => setTestimonial(e.target.value)} maxLength={600} data-testid="rate-testimonial" />
+            </div>
+          )}
           {low && (
             <div className="space-y-2 rounded-2xl bg-muted/60 p-3">
               <div className="text-sm font-medium">We&apos;re sorry. What went wrong?</div>

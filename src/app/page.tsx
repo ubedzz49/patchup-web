@@ -1,4 +1,5 @@
 "use client";
+import { Testimonials } from "@/components/panel-tools";
 import Link from "next/link";
 import { motion } from "motion/react";
 import { ArrowRight, BookOpen, Brain, CalendarCheck, HandHeart, Lock, MessageCircleHeart, PhoneCall, ShieldCheck, UserRound, Users, Video } from "lucide-react";
@@ -14,14 +15,14 @@ const fade = { initial: { opacity: 0, y: 18 }, whileInView: { opacity: 1, y: 0 }
 
 const JOURNEY = [
   { icon: MessageCircleHeart, title: "Tell us what's happening", body: "One person fills a short, private form for everyone, and can record a voice note instead of typing. A few safety questions come first." },
-  { icon: Users, title: "Choose your panel", body: "A verified counsellor, and if you wish a scholar of your faith. See each one's languages, experience and how many cases they've helped resolve." },
+  { icon: Users, title: "Choose your panel", body: "A verified psychologist, and if you wish a scholar of your faith. See each one's languages, experience and how many cases they've helped resolve." },
   { icon: CalendarCheck, title: "Pick times together", body: "You suggest times, the panel picks what suits them. Everyone gets an SMS with the date and a link. No app needed." },
   { icon: Video, title: "Talk, step by step", body: "Short one-to-one sittings so each person is heard, then three guided family sittings within 30 days: Listening, Understanding, Mending. Small homework in between." },
 ];
 
 const SITTINGS = [
   { t: "15 min", what: "Each person alone with the scholar" },
-  { t: "15 min", what: "Each person alone with the counsellor" },
+  { t: "15 min", what: "Each person alone with the psychologist" },
   { t: "60 min", what: "Family sitting 1 · Listening: everyone together" },
   { t: "15 min", what: "Check-in with each person" },
   { t: "60 min", what: "Family sitting 2 · Understanding" },
@@ -158,7 +159,7 @@ export default function Landing() {
         <motion.h2 {...fade} className="text-center text-3xl font-semibold md:text-4xl">A panel that listens to everyone</motion.h2>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[
-            { icon: Brain, title: "Psychologist", tag: "Always there", body: "A verified psychologist or counsellor who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
+            { icon: Brain, title: "Psychologist", tag: "Always there", body: "A verified, licensed psychologist who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
             { icon: BookOpen, title: "Scholar of your faith", tag: "If you wish", body: "A Maulana, Pandit, Father or Granthi who brings wisdom from your tradition. Two scholars when the two sides follow different faiths.", color: "from-[#e6e7f5] to-card", ic: "text-[#2e3a87]" },
             { icon: UserRound, title: "Someone you both trust", tag: "Optional", body: "An elder or friend you both respect can sit in on the family sittings. Added only by you.", color: "from-accent to-card", ic: "text-primary" },
           ].map((p, i) => (
@@ -186,6 +187,12 @@ export default function Landing() {
       </section>
 
       {/* pricing */}
+      <section id="words" className="mx-auto max-w-6xl px-4 pb-20">
+        <h2 className="text-center text-3xl font-semibold">In families&apos; own words</h2>
+        <p className="mx-auto mt-2 max-w-xl text-center text-sm text-muted-foreground">Left anonymously after their case closed. We never show names.</p>
+        <div className="mt-8"><Testimonials limit={6} showExpert /></div>
+      </section>
+
       <section id="pricing" className="bg-card/60 py-20">
         <div className="mx-auto grid max-w-6xl gap-10 px-4 md:grid-cols-2">
           <motion.div {...fade}>
@@ -206,7 +213,7 @@ export default function Landing() {
             </ul>
           </motion.div>
           <motion.div {...fade} className="rounded-3xl border bg-background p-7">
-            <div className="text-sm text-muted-foreground">Example: counsellor ₹5/min + scholar ₹5/min, full plan</div>
+            <div className="text-sm text-muted-foreground">Example: psychologist ₹5/min + scholar ₹5/min, full plan</div>
             <div className="mt-4 space-y-2 text-sm">
               <div className="flex justify-between"><span>Four 15-minute one-to-ones</span><span>₹300</span></div>
               <div className="flex justify-between"><span>Three 60-minute family sittings</span><span>₹1,800</span></div>

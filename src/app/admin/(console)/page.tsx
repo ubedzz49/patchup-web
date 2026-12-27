@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BadgeCheck, Banknote, CalendarPlus, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, PhoneCall, PhoneMissed, ShieldCheck, Users } from "lucide-react";
+import { Quote, Star, BadgeCheck, Banknote, CalendarPlus, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, PhoneCall, PhoneMissed, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -22,6 +22,7 @@ const TABS = [
   { id: "reports", label: "Reports", icon: Flag },
   { id: "followups", label: "Follow-ups", icon: PhoneCall },
   { id: "cases", label: "Cases", icon: FolderOpen },
+  { id: "testimonials", label: "Testimonials", icon: Quote },
   { id: "users", label: "Users", icon: Users },
   { id: "money", label: "Money", icon: Banknote },
   { id: "sms", label: "SMS outbox", icon: MessageSquare },
@@ -47,6 +48,7 @@ export default function AdminPage() {
       {tab === "reports" && <Reports />}
       {tab === "followups" && <FollowUps />}
       {tab === "cases" && <Cases />}
+      {tab === "testimonials" && <TestimonialsTab />}
       {tab === "users" && <UsersTab />}
       {tab === "money" && <Money />}
       {tab === "sms" && <Sms />}
@@ -529,6 +531,42 @@ function FollowUps() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+    </div>
+  );
+}
+
+// families' public words about experts: shown on profiles and the homepage, hidden here if needed
+function TestimonialsTab() {
+  const q = useQuery({ queryKey: ["admin-testimonials"], queryFn: () => api<{ testimonials: { id: string; stars: number; body: string; hidden: boolean; createdAt: string; caseCode: string; category: string; expertName: string }[] }>("/admin/testimonials") });
+  const rows = q.data?.testimonials ?? [];
+  async function toggle(id: string, hidden: boolean) {
+    try {
+      await api(`/admin/testimonials/${id}/hide`, { body: { hidden } });
+      toast.success(hidden ? "Hidden from the public" : "Showing again");
+      q.refetch();
+    } catch (e) {
+      toast.error((e as ApiError).message);
+    }
+  }
+  return (
+    <div className="space-y-3">
+      <p className="text-sm text-muted-foreground">Families can leave a few kind words with a 4★ or 5★ rating. They appear on the expert&apos;s profile and the homepage without any names. Hide anything that names people or shares private details.</p>
+      <Table head={["Words", "About", "Case", "When", ""]} empty={!rows.length}>
+        {rows.map((t) => (
+          <tr key={t.id} className={cn(t.hidden && "opacity-50")} data-testid="testimonial-row">
+            <td className={cn(td, "max-w-md")}>
+              <div className="mb-1 inline-flex">{Array.from({ length: t.stars }).map((_, i) => <Star key={i} className="size-3 fill-gold text-gold" />)}</div>
+              <div>“{t.body}”</div>
+            </td>
+            <td className={td}>{t.expertName}</td>
+            <td className={td}><CaseCode code={t.caseCode} /><div className="text-xs text-muted-foreground">{catLabel(t.category)}</div></td>
+            <td className={cn(td, "whitespace-nowrap text-xs text-muted-foreground")}>{when(t.createdAt)}</td>
+            <td className={td}>
+              <Button size="sm" variant="outline" onClick={() => toggle(t.id, !t.hidden)} data-testid="testimonial-toggle">{t.hidden ? "Show" : "Hide"}</Button>
+            </td>
+          </tr>
+        ))}
+      </Table>
     </div>
   );
 }
