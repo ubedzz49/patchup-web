@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
-import { BadgeCheck, Banknote, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, ShieldCheck, Users } from "lucide-react";
+import { BadgeCheck, Banknote, CalendarPlus, Flag, Headphones, FileText, FolderOpen, Loader2, MessageSquare, PhoneCall, PhoneMissed, ShieldCheck, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -20,6 +20,7 @@ import { VerifyCallAdmin, type VerifySummary } from "@/components/verify-call";
 const TABS = [
   { id: "verify", label: "Verification", icon: ShieldCheck },
   { id: "reports", label: "Reports", icon: Flag },
+  { id: "followups", label: "Follow-ups", icon: PhoneCall },
   { id: "cases", label: "Cases", icon: FolderOpen },
   { id: "users", label: "Users", icon: Users },
   { id: "money", label: "Money", icon: Banknote },
@@ -44,6 +45,7 @@ export default function AdminPage() {
       </div>
       {tab === "verify" && <Verify />}
       {tab === "reports" && <Reports />}
+      {tab === "followups" && <FollowUps />}
       {tab === "cases" && <Cases />}
       {tab === "users" && <UsersTab />}
       {tab === "money" && <Money />}
@@ -430,5 +432,103 @@ function ReportReview({ report, onClose }: { report: any; onClose: () => void })
         )}
       </DialogContent>
     </Dialog>
+  );
+}
+
+// cases that hit day 30 while waiting on the family: call them, then extend once or close
+function FollowUps() {
+  const qc = useQueryClient();
+  const q = useQuery({ queryKey: ["admin-stalled"], queryFn: () => api<{ cases: any[] }>("/admin/cases/stalled"), refetchInterval: 30_000 });
+  const [notes, setNotes] = useState<Record<string, string>>({});
+  const [closing, setClosing] = useState<{ id: string; refund: boolean } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const now = useNow(60_000);
+  async function act(path: string, body: unknown, ok: string) {
+    setBusy(true);
+    try {
+      await api(path, { body });
+      toast.success(ok);
+      qc.invalidateQueries({ queryKey: ["admin-stalled"] });
+      qc.invalidateQueries({ queryKey: ["admin-cases"] });
+    } catch (e) {
+      toast.error((e as ApiError).message);
+    } finally {
+      setBusy(false);
+    }
+  }
+  const logCall = (id: string, reached: boolean) =>
+    act(`/admin/cases/${id}/contacts`, { reached, note: notes[id] ?? "" }, reached ? "Call logged. The automatic close is off; you decide." : "Logged as no answer").then(() => setNotes((n) => ({ ...n, [id]: "" })));
+  const cases = q.data?.cases ?? [];
+  return (
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">Cases that reached day 30 with sittings still waiting on the family. Call them, then give 15 more days (once) or close. If nobody reaches them within 7 days, the case closes on its own without a refund for paid sittings that weren&apos;t held.</p>
+      {cases.length === 0 && <div className="rounded-2xl border bg-card p-8 text-center text-sm text-muted-foreground">No families to follow up with. Lovely.</div>}
+      {cases.map((c) => {
+        const hoursLeft = c.autoCloseAt ? Math.max(0, Math.round((new Date(c.autoCloseAt).getTime() - now) / 3600_000)) : null;
+        return (
+          <div key={c.id} className="space-y-4 rounded-2xl border bg-card p-5" data-testid="followup-row">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <div className="font-semibold">{c.displayName}</div>
+                <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+                  <CaseCode code={c.code} />
+                  <span>{c.owner.name} · {c.owner.phone}</span>
+                  <span>· paused {when(c.stalledAt)}</span>
+                  <span>· {c.sittingsDone} of {c.sittingsTotal} sittings done</span>
+                </div>
+                {c.unresponsiveExperts.length > 0 && <div className="mt-1 text-xs text-destructive">Also waiting on: {c.unresponsiveExperts.join(", ")} (never picked a time)</div>}
+              </div>
+              {c.reached ? (
+                <span className="rounded-full bg-emerald-100 px-3 py-1 text-xs font-medium text-emerald-900">Family reached · your call</span>
+              ) : (
+                <span className={cn("rounded-full px-3 py-1 text-xs font-medium", hoursLeft !== null && hoursLeft < 48 ? "bg-rose-100 text-rose-900" : "bg-amber-100 text-amber-900")} data-testid="followup-autoclose">
+                  Closes without refund in {hoursLeft! >= 24 ? `${Math.floor(hoursLeft! / 24)}d ${hoursLeft! % 24}h` : `${hoursLeft}h`}
+                </span>
+              )}
+            </div>
+            {c.contacts.length > 0 && (
+              <ul className="space-y-1 rounded-xl bg-muted/50 p-3 text-xs">
+                {c.contacts.map((k: any) => (
+                  <li key={k.id} className="flex gap-2">
+                    <span className="shrink-0 text-muted-foreground">{when(k.createdAt)}</span>
+                    <span className={k.reached ? "text-emerald-700" : "text-muted-foreground"}>{k.reached ? "Spoke to them" : "No answer"}</span>
+                    {k.note && <span>· {k.note}</span>}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="flex flex-wrap items-center gap-2">
+              <Input className="min-w-56 flex-1" placeholder="What happened on the call? (optional)" value={notes[c.id] ?? ""} onChange={(e) => setNotes((n) => ({ ...n, [c.id]: e.target.value }))} data-testid="followup-note" />
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => logCall(c.id, true)} data-testid="followup-reached"><PhoneCall className="size-4" /> Spoke to them</Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => logCall(c.id, false)} data-testid="followup-noanswer"><PhoneMissed className="size-4" /> No answer</Button>
+            </div>
+            <div className="flex flex-wrap gap-2 border-t pt-4">
+              <Button size="sm" disabled={busy || !c.canExtend} title={c.canExtend ? undefined : "Already extended once"} onClick={() => act(`/admin/cases/${c.id}/extend`, {}, "15 more days given. The family got an SMS.")} data-testid="followup-extend">
+                <CalendarPlus className="size-4" /> Give 15 more days
+              </Button>
+              <Button size="sm" variant="outline" disabled={busy} onClick={() => setClosing({ id: c.id, refund: true })} data-testid="followup-close-refund">Close with refund</Button>
+              <Button size="sm" variant="ghost" className="text-destructive" disabled={busy} onClick={() => setClosing({ id: c.id, refund: false })} data-testid="followup-close-forfeit">Close without refund</Button>
+            </div>
+          </div>
+        );
+      })}
+      <Dialog open={!!closing} onOpenChange={(o) => !o && setClosing(null)}>
+        <DialogContent>
+          <DialogHeader><DialogTitle>{closing?.refund ? "Close with a refund?" : "Close without a refund?"}</DialogTitle></DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            {closing?.refund
+              ? "The case closes as “Time ran out”. Anything paid for sittings that weren't held goes back to the family. Experts keep what they earned for the minutes they sat."
+              : "Use this when the case doesn't look genuine or the family stopped responding. Sittings that were paid but not held are kept by Patch Up. Experts keep what they earned for the minutes they sat."}
+          </p>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setClosing(null)}>Not now</Button>
+            <Button variant={closing?.refund ? "default" : "destructive"} disabled={busy} data-testid="followup-close-confirm"
+              onClick={() => closing && act(`/admin/cases/${closing.id}/stall-close`, { refund: closing.refund }, "Case closed. The family got an SMS.").then(() => setClosing(null))}>
+              {busy && <Loader2 className="size-4 animate-spin" />} Close case
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
   );
 }
