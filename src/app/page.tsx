@@ -2,7 +2,7 @@
 import { Testimonials } from "@/components/panel-tools";
 import { Faq, GentleWays } from "@/components/reach";
 import { InstallButton } from "@/components/pwa";
-import { CATEGORIES } from "@/content/catalog";
+import { CATEGORIES, tr } from "@/content/catalog";
 import { DISPUTES } from "@/content/disputes";
 import Link from "next/link";
 import { motion } from "motion/react";
@@ -19,14 +19,13 @@ const fade = { initial: { opacity: 0, y: 18 }, whileInView: { opacity: 1, y: 0 }
 
 const JOURNEY = [
   { icon: MessageCircleHeart, title: "Tell us what's happening", body: "One person fills a short, private form for everyone (up to four people in one case), and can record a voice note instead of typing. A few safety questions come first." },
-  { icon: Users, title: "Choose your panel", body: "A verified psychologist, and if you wish a scholar of your faith. See each one's languages, experience and how many cases they've helped resolve." },
+  { icon: Users, title: "Choose your panel", body: "A verified psychologist, a scholar of your faith, or both. See the languages each one speaks, their experience, and how many families they've helped mend, together and alone." },
   { icon: CalendarCheck, title: "Pick times together", body: "We show times when your whole panel is free; you pick a few, they confirm. Everyone gets an SMS with the date and a link. No app needed." },
   { icon: Video, title: "Talk, step by step", body: "Short one-to-one sittings so each person is heard, then three guided family sittings within 30 days: Listening, Understanding, Mending. Small homework in between." },
 ];
 
 const SITTINGS = [
-  { t: "15 min", what: "Each person alone with the scholar" },
-  { t: "15 min", what: "Each person alone with the psychologist" },
+  { t: "30 min", what: "Each person alone with the panel: 15 with each expert, or 30 with one" },
   { t: "60 min", what: "Family sitting 1 · Listening: everyone together (75 or 90 min for three or four people)" },
   { t: "15 min", what: "Check-in with each person" },
   { t: "60 min", what: "Family sitting 2 · Understanding" },
@@ -133,7 +132,7 @@ export default function Landing() {
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {CATEGORIES.filter((c) => DISPUTES[c.id]).map((c) => (
             <Link key={c.id} href={`/help/${c.id}`} data-testid={`type-${c.id}`} className="group rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm">
-              <div className="font-medium">{c.label[lang]}</div>
+              <div className="font-medium">{tr(c.label, lang)}</div>
               <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{DISPUTES[c.id].title}</div>
             </Link>
           ))}
@@ -177,7 +176,7 @@ export default function Landing() {
         <motion.h2 {...fade} className="text-center text-3xl font-semibold md:text-4xl">A panel that listens to everyone</motion.h2>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[
-            { icon: Brain, title: "Psychologist", tag: "Always there", body: "A verified, licensed psychologist who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
+            { icon: Brain, title: "Psychologist", tag: "Recommended", body: "A verified, licensed psychologist who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
             { icon: BookOpen, title: "Scholar of your faith", tag: "If you wish", body: "A Maulana, Pandit, Father or Granthi who brings wisdom from your tradition. Two scholars when the two sides follow different faiths.", color: "from-[#e6e7f5] to-card", ic: "text-[#2e3a87]" },
             { icon: UserRound, title: "Someone you both trust", tag: "Optional", body: "An elder or friend you both respect can sit in on the family sittings. Added only by you.", color: "from-accent to-card", ic: "text-primary" },
           ].map((p, i) => (

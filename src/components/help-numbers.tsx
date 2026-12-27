@@ -1,6 +1,6 @@
 "use client";
 import { Phone } from "lucide-react";
-import { HELP_NUMBERS } from "@/content/catalog";
+import { HELP_NUMBERS, tr } from "@/content/catalog";
 import { useSession } from "@/lib/session";
 
 export function HelpNumbers() {
@@ -15,7 +15,7 @@ export function HelpNumbers() {
             </span>
             <span>
               <span className="block text-lg font-semibold">{h.n}</span>
-              <span className="text-sm text-muted-foreground">{h.what[lang]}</span>
+              <span className="text-sm text-muted-foreground">{tr(h.what, lang)}</span>
             </span>
           </a>
         </li>

@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { BookOpen, Brain, CalendarPlus, Check, CheckCircle2, Clock, CreditCard, Flag, Hourglass, Loader2, Lock, PauseCircle, Plus, Sparkles, Trash2, Users, Video, X } from "lucide-react";
+import { BookOpen, Brain, CalendarPlus, Check, CheckCircle2, Clock, CreditCard, Flag, Hourglass, Languages, Loader2, Lock, PauseCircle, Plus, Sparkles, Trash2, Users, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -139,6 +139,7 @@ export function CaseWorkspace({ id }: { id: string }) {
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <CaseStatus status={c.status} outcome={c.outcome} />
             {c.status === "active" && left !== null && <span className="inline-flex items-center gap-1" data-testid="days-left"><Hourglass className="size-3.5" /> {left} days left {c.extendedAt ? "(extended)" : "of 30"}</span>}
+            {c.preferredLanguage && <span className="inline-flex items-center gap-1" data-testid="case-language"><Languages className="size-3.5" /> {langLabel(c.preferredLanguage)}</span>}
             <span>{c.parties.map((p: any) => p.name).join(" · ")}</span>
           </div>
         </div>
@@ -384,7 +385,7 @@ export function CaseWorkspace({ id }: { id: string }) {
                   <Avatar name={p.name} role="user" />
                   <div>
                     <div className="font-medium">{p.name} {p.isOwner && <span className="text-xs text-muted-foreground">(registered the case)</span>}</div>
-                    <div className="text-xs text-muted-foreground">{p.relation} · {langLabel(p.language)}{p.religion ? ` · ${religionLabel(p.religion)}` : ""}{p.phone ? ` · ${p.phone}` : ""}</div>
+                    <div className="text-xs text-muted-foreground">{p.relation}{p.religion ? ` · ${religionLabel(p.religion)}` : ""}{p.phone ? ` · ${p.phone}` : ""}</div>
                   </div>
                 </div>
               ))}

@@ -7,6 +7,7 @@ import { Bell, LogOut, Menu } from "lucide-react";
 import { Wordmark } from "./brand";
 import { Button } from "@/components/ui/button";
 import { api } from "@/lib/api";
+import { SITE_LANGS } from "@/content/catalog";
 import { homeFor, useSession, type Role } from "@/lib/session";
 import { cn } from "@/lib/utils";
 import { initials, when } from "@/lib/format";
@@ -31,9 +32,9 @@ export function LangToggle({ className }: { className?: string }) {
   const { lang, setLang } = useSession();
   return (
     <div className={cn("inline-flex rounded-full border bg-card p-0.5 text-xs", className)} role="group" aria-label="Language">
-      {(["en", "hi", "ur"] as const).map((l) => (
-        <button key={l} onClick={() => setLang(l)} data-testid={`lang-${l}`} aria-pressed={lang === l} className={cn("rounded-full px-2.5 py-1 font-medium transition", lang === l ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
-          {l === "en" ? "EN" : l === "hi" ? "हिं" : "اردو"}
+      {SITE_LANGS.map((l) => (
+        <button key={l.id} onClick={() => setLang(l.id)} data-testid={`lang-${l.id}`} aria-pressed={lang === l.id} title={l.label} aria-label={l.label} className={cn("rounded-full px-2 py-1 font-medium transition", lang === l.id ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground")}>
+          {l.short}
         </button>
       ))}
     </div>

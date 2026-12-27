@@ -17,6 +17,7 @@ import { catLabel, religionLabel } from "@/content/catalog";
 import { api, ApiError } from "@/lib/api";
 import { when } from "@/lib/format";
 import { useSession } from "@/lib/session";
+import { useCaseLang } from "@/lib/use-case-lang";
 import { useNow } from "@/lib/use-now";
 
 export default function MediatorPage({ params }: { params: Promise<{ token: string }> }) {
@@ -26,6 +27,7 @@ export default function MediatorPage({ params }: { params: Promise<{ token: stri
   const [ticket, setTicket] = useState<JoinTicket | null>(null);
   const [joining, setJoining] = useState<string | null>(null);
   const q = useQuery({ queryKey: ["mediator", token], queryFn: () => api<any>(`/public/mediator/${token}`, { auth: false }), refetchInterval: 10000, retry: false });
+  useCaseLang(q.data?.case?.language);
 
   if (q.isError) {
     return (

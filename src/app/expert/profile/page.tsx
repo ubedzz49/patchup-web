@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Chip } from "@/components/chip";
-import { CATEGORIES, LANGUAGES, SCHOLAR_RELIGIONS } from "@/content/catalog";
+import { CATEGORIES, LANGUAGES, SCHOLAR_RELIGIONS, tr } from "@/content/catalog";
 import { api, ApiError, putFile } from "@/lib/api";
 import { rupees } from "@/lib/format";
 import { useSession } from "@/lib/session";
@@ -107,7 +107,7 @@ export default function ExpertProfile() {
         {me?.role === "scholar" && (
           <div className="space-y-2">
             <Label>Faith you represent</Label>
-            <div className="flex flex-wrap gap-2">{SCHOLAR_RELIGIONS.map((r) => <Chip key={r.id} active={form.religion === r.id} onClick={() => setForm({ ...form, religion: r.id })} testId={`faith-${r.id}`}>{r.label[lang]}</Chip>)}</div>
+            <div className="flex flex-wrap gap-2">{SCHOLAR_RELIGIONS.map((r) => <Chip key={r.id} active={form.religion === r.id} onClick={() => setForm({ ...form, religion: r.id })} testId={`faith-${r.id}`}>{tr(r.label, lang)}</Chip>)}</div>
           </div>
         )}
         <div className="space-y-2">
@@ -116,7 +116,7 @@ export default function ExpertProfile() {
         </div>
         <div className="space-y-2">
           <Label>Kinds of cases you help with</Label>
-          <div className="flex flex-wrap gap-2">{CATEGORIES.map((c) => <Chip key={c.id} active={form.categories.includes(c.id)} onClick={() => toggle("categories", c.id)} testId={`expcat-${c.id}`}>{c.label[lang]}</Chip>)}</div>
+          <div className="flex flex-wrap gap-2">{CATEGORIES.map((c) => <Chip key={c.id} active={form.categories.includes(c.id)} onClick={() => toggle("categories", c.id)} testId={`expcat-${c.id}`}>{tr(c.label, lang)}</Chip>)}</div>
         </div>
         <div className="space-y-2">
           <Label>Your rate: <span className="font-heading text-lg">{rupees(form.ratePaise)}</span> per minute</Label>

@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { LangToggle } from "@/components/shell";
-import { LANGUAGES, RELIGIONS } from "@/content/catalog";
+import { RELIGIONS, tr } from "@/content/catalog";
 import { api, ApiError } from "@/lib/api";
 import { useSession } from "@/lib/session";
 import { Chip } from "@/components/chip";
@@ -20,7 +20,6 @@ export default function Onboarding() {
   const router = useRouter();
   const [name, setName] = useState("");
   const [religion, setReligion] = useState<string | null>(null);
-  const [language, setLanguage] = useState("en");
   const [gender, setGender] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
 
@@ -29,14 +28,13 @@ export default function Onboarding() {
     if (me) {
       setName((n) => n || me.name || "");
       setReligion((r) => r ?? me.religion);
-      setLanguage(me.language ?? "en");
     }
   }, [loading, token, me, router]);
 
   async function save() {
     setBusy(true);
     try {
-      await api("/users/me", { method: "PATCH", body: { name: name.trim(), religion, language, ...(gender ? { gender } : {}) } });
+      await api("/users/me", { method: "PATCH", body: { name: name.trim(), religion, language: lang, ...(gender ? { gender } : {}) } });
       refresh();
       router.replace(me?.role === "user" ? "/app" : "/expert/profile");
     } catch (e) {
@@ -65,17 +63,7 @@ export default function Onboarding() {
               <div className="flex flex-wrap gap-2">
                 {RELIGIONS.map((r) => (
                   <Chip key={r.id} active={religion === r.id} onClick={() => setReligion(r.id)} testId={`religion-${r.id}`}>
-                    {r.label[lang]}
-                  </Chip>
-                ))}
-              </div>
-            </div>
-            <div className="space-y-2">
-              <Label>{t("yourLanguage")}</Label>
-              <div className="flex flex-wrap gap-2">
-                {LANGUAGES.map((l) => (
-                  <Chip key={l.id} active={language === l.id} onClick={() => setLanguage(l.id)}>
-                    {l.label}
+                    {tr(r.label, lang)}
                   </Chip>
                 ))}
               </div>

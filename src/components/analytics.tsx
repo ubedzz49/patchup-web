@@ -14,7 +14,7 @@ interface Analytics {
   funnel: { step: string; cases: number }[];
   dropOff: Record<string, number>;
   byCategory: { category: string; registered: number; closed: number; resolved: number; partly: number; unresolved: number; noShow: number; expired: number; resolutionRate: number | null; collectedPaise: number; platformPaise: number }[];
-  languages: { language: string; people: number }[];
+  languages: { language: string; cases: number }[];
   calls: { kind: string; requested: number; done: number; linkedCases: number }[];
 }
 interface Month { month: string; collectedPaise: number; refundedPaise: number; platformPaise: number; expertsPaise: number }
@@ -55,7 +55,7 @@ export function AnalyticsTab() {
   const months = (m.data?.months ?? []).slice(0, 6).reverse();
   const maxMonth = Math.max(1, ...months.map((x) => x.collectedPaise - x.refundedPaise));
   const stopsTotal = Object.values(a.dropOff).reduce((s, n) => s + n, 0);
-  const maxLang = Math.max(1, ...a.languages.map((l) => l.people));
+  const maxLang = Math.max(1, ...a.languages.map((l) => l.cases));
   return (
     <div className="space-y-6" data-testid="analytics">
       <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
@@ -149,8 +149,8 @@ export function AnalyticsTab() {
             <ul className="mt-3 space-y-2">
               {a.languages.slice(0, 6).map((l) => (
                 <li key={l.language} className="text-sm">
-                  <div className="flex justify-between"><span>{langLabel(l.language)}</span><span className="text-xs text-muted-foreground">{l.people}</span></div>
-                  <Bar value={l.people} max={maxLang} />
+                  <div className="flex justify-between"><span>{langLabel(l.language)}</span><span className="text-xs text-muted-foreground">{l.cases}</span></div>
+                  <Bar value={l.cases} max={maxLang} />
                 </li>
               ))}
             </ul>

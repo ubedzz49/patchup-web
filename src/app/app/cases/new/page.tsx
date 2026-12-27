@@ -1,7 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { useQuery } from "@tanstack/react-query";
+import { useQueries, useQuery } from "@tanstack/react-query";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import * as Icons from "lucide-react";
@@ -14,16 +14,16 @@ import { Switch } from "@/components/ui/switch";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Chip } from "@/components/chip";
 import { VoiceRecorder } from "@/components/voice-recorder";
-import { ExpertCard, ExpertProfileDialog, type Expert } from "@/components/expert-card";
+import { ExpertCard, ExpertProfileDialog, type Expert, type TogetherReply } from "@/components/expert-card";
 import { HelpNumbers } from "@/components/help-numbers";
-import { CATEGORIES, LANGUAGES, RELIGIONS, SCHOLAR_RELIGIONS, jointMinutes, religionLabel } from "@/content/catalog";
+import { CATEGORIES, RELIGIONS, SCHOLAR_RELIGIONS, jointMinutes, religionLabel, tr } from "@/content/catalog";
 import { api, ApiError, putFile } from "@/lib/api";
 import { rupees } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { cn } from "@/lib/utils";
 
 type Screening = { physicalHarm: boolean | null; threatsOrFear: boolean | null; dowryOrAbuse: boolean | null; selfHarm: boolean | null; courtOrPolice: boolean | null };
-type Party = { name: string; relation: string; phone: string; language: string; religion: string };
+type Party = { name: string; relation: string; phone: string; religion: string };
 
 const QUESTIONS: { key: keyof Screening; q: string }[] = [
   { key: "physicalHarm", q: "Has anyone been hit, pushed, locked in, or physically hurt?" },
@@ -64,15 +64,16 @@ export default function NewCase() {
 
   const [ownerIsParty, setOwnerIsParty] = useState(true);
   const [parties, setParties] = useState<Party[]>([
-    { name: "", relation: "Me", phone: "", language: "en", religion: "" },
-    { name: "", relation: "", phone: "", language: "en", religion: "" },
+    { name: "", relation: "Me", phone: "", religion: "" },
+    { name: "", relation: "", phone: "", religion: "" },
   ]);
 
+  // the family builds its own panel: a psychologist, a scholar, or both (at least one)
+  const [wantsPsych, setWantsPsych] = useState(true);
   const [wantsScholar, setWantsScholar] = useState(true);
   const [psych, setPsych] = useState<string | null>(null);
   const [scholars, setScholars] = useState<string[]>([]);
   const [view, setView] = useState<string | null>(null);
-  const [langFilter, setLangFilter] = useState<string>("");
   const [shareRec, setShareRec] = useState(true);
   const [medOn, setMedOn] = useState(false);
   const [medName, setMedName] = useState("");
@@ -84,34 +85,52 @@ export default function NewCase() {
   const [scholarFaith, setScholarFaith] = useState<string>("");
   const faithForScholar = scholarFaith || partyFaiths[0] || "";
 
-  const psychQ = useQuery({ queryKey: ["experts", "psychologist", category, langFilter], enabled: step === 3, queryFn: () => api<{ experts: Expert[] }>(`/experts?role=psychologist${langFilter ? `&language=${langFilter}` : ""}`) });
-  const scholarQ = useQuery({ queryKey: ["experts", "scholar", langFilter], enabled: step === 3 && wantsScholar, queryFn: () => api<{ experts: Expert[] }>(`/experts?role=scholar${langFilter ? `&language=${langFilter}` : ""}`) });
+  const psychQ = useQuery({ queryKey: ["experts", "psychologist"], enabled: step === 3 && wantsPsych, queryFn: () => api<{ experts: Expert[] }>("/experts?role=psychologist") });
+  const scholarQ = useQuery({ queryKey: ["experts", "scholar"], enabled: step === 3 && wantsScholar, queryFn: () => api<{ experts: Expert[] }>("/experts?role=scholar") });
   const allExperts = [...(psychQ.data?.experts ?? []), ...(scholarQ.data?.experts ?? [])];
   const byId = (id: string | null) => allExperts.find((e) => e.id === id);
+  const chosenPsych = wantsPsych ? psych : null;
+  const chosenScholars = wantsScholar ? scholars : [];
+  const scholarKey = chosenScholars.join();
+
+  // "Mended 3 of 5 with Maulana Arif": once someone is chosen, the other experts they have finished
+  // cases with say so on their cards
+  const chosen = [chosenPsych, ...chosenScholars].filter(Boolean) as string[];
+  const togetherQs = useQueries({ queries: chosen.map((id) => ({ queryKey: ["together", id], enabled: step === 3, queryFn: () => api<TogetherReply>(`/public/together/${id}`, { auth: false }) })) });
+  const pairedWith = (expertId: string) => {
+    for (const [i, id] of chosen.entries()) {
+      if (id === expertId) continue;
+      const hit = togetherQs[i]?.data?.partners.find((x) => x.id === expertId);
+      if (hit && hit.mended > 0) return `Mended ${hit.mended} of ${hit.cases} with ${byId(id)?.name ?? "your choice"}`;
+    }
+    return undefined;
+  };
 
   // price if every billed minute is used: 1-on-1s, family sittings and check-ins (panel prep free)
   const estimate = useMemo(() => {
-    const p = byId(psych);
-    if (!p) return null;
+    const p = byId(chosenPsych);
+    const sch = chosenScholars.map(byId).filter(Boolean) as Expert[];
+    if (!p && !sch.length) return null;
     const rate = (e?: Expert) => (e ? (e.freeCasesLeft > 0 ? 0 : e.ratePaise) : 0);
-    const sch = scholars.map(byId).filter(Boolean) as Expert[];
     const n = effectiveParties.length;
     const all = rate(p) + sch.reduce((s, e) => s + rate(e), 0);
-    const ones = sch.length ? n * 15 * rate(p) + n * 15 * (sch.length ? sch.reduce((s, e) => s + rate(e), 0) / sch.length : 0) : n * 30 * rate(p);
+    const schAvg = sch.length ? sch.reduce((s, e) => s + rate(e), 0) / sch.length : 0;
+    // one-on-ones: 15 minutes with each kind of expert, or 30 with the only one
+    const ones = p && sch.length ? n * 15 * (rate(p) + schAvg) : p ? n * 30 * rate(p) : n * 30 * schAvg;
     // family sittings run 60 minutes for two people, 15 more for each extra person
     return Math.round(ones + 3 * jointMinutes(n) * all + 2 * n * 15 * all);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [psych, scholars, allExperts.length, effectiveParties.length]);
+  }, [chosenPsych, scholarKey, allExperts.length, effectiveParties.length]);
 
   const MAX_PEOPLE = 4;
-  const addPerson = () => setParties((ps) => (ps.length < MAX_PEOPLE ? [...ps, { name: "", relation: "", phone: "", language: "en", religion: "" }] : ps));
+  const addPerson = () => setParties((ps) => (ps.length < MAX_PEOPLE ? [...ps, { name: "", relation: "", phone: "", religion: "" }] : ps));
   const removePerson = (i: number) => setParties((ps) => (ps.length > 2 ? ps.filter((_, j) => j !== i) : ps));
 
   function canNext(): boolean {
     if (step === 0) return Object.values(screening).every((v) => v !== null);
     if (step === 1) return !!category && !!subType && title.trim().length >= 3 && description.trim().length >= 20;
     if (step === 2) return effectiveParties.every((p, i) => p.name.trim().length >= 2 && p.relation.trim().length >= 2 && ((ownerIsParty && i === 0) || /^[6-9]\d{9}$/.test(p.phone))) && (!medOn || (medName.trim().length >= 2 && /^[6-9]\d{9}$/.test(medPhone)));
-    if (step === 3) return !!psych && (!wantsScholar || scholars.length >= 1);
+    if (step === 3) return (wantsPsych || wantsScholar) && (!wantsPsych || !!psych) && (!wantsScholar || scholars.length >= 1);
     return agree;
   }
 
@@ -152,10 +171,11 @@ export default function NewCase() {
           voiceNoteKey,
           sinceText: sinceText.trim(),
           hopedOutcome: hoped.trim(),
-          preferredLanguage: me?.language === "ur" ? "ur" : lang,
-          parties: effectiveParties.map((p, i) => ({ name: p.name.trim(), relation: p.relation.trim(), phone: ownerIsParty && i === 0 ? "0000000000" : p.phone, language: p.language, ...(p.religion ? { religion: p.religion } : {}) })),
+          // the case runs in the language this person is using the app in
+          preferredLanguage: lang,
+          parties: effectiveParties.map((p, i) => ({ name: p.name.trim(), relation: p.relation.trim(), phone: ownerIsParty && i === 0 ? "0000000000" : p.phone, ...(p.religion ? { religion: p.religion } : {}) })),
           wantsScholar,
-          psychologistId: psych,
+          psychologistId: chosenPsych,
           scholarIds: wantsScholar ? scholars : [],
           shareRecordings: shareRec,
           acceptTerms: true,
@@ -240,7 +260,7 @@ export default function NewCase() {
                     return (
                       <button key={c.id} onClick={() => { setCategory(c.id); setSubType(c.subs.length === 1 ? c.subs[0].id : null); }} data-testid={`cat-${c.id}`} className={cn("flex flex-col items-start gap-2 rounded-2xl border p-4 text-left transition", category === c.id ? "border-primary bg-primary/5 ring-2 ring-primary/20" : "bg-card hover:border-primary/40")}>
                         <Icon className="size-5 text-primary" />
-                        <span className="text-sm font-medium">{c.label[lang]}</span>
+                        <span className="text-sm font-medium">{tr(c.label, lang)}</span>
                       </button>
                     );
                   })}
@@ -252,7 +272,7 @@ export default function NewCase() {
                   <div className="flex flex-wrap gap-2">
                     {CATEGORIES.find((c) => c.id === category)!.subs.map((s) => (
                       <Chip key={s.id} active={subType === s.id} onClick={() => setSubType(s.id)} testId={`sub-${s.id}`}>
-                        {s.label[lang]}
+                        {tr(s.label, lang)}
                       </Chip>
                     ))}
                   </div>
@@ -325,20 +345,10 @@ export default function NewCase() {
                     </div>
                     <div className="mt-4 grid gap-4 sm:grid-cols-2">
                       <div className="space-y-2">
-                        <Label>Language</Label>
-                        <div className="flex flex-wrap gap-2">
-                          {LANGUAGES.slice(0, 3).map((l) => <Chip key={l.id} active={p.language === l.id} onClick={() => set({ language: l.id })}>{l.label}</Chip>)}
-                          <select aria-label="More languages" className={cn("h-9 rounded-full border px-3 text-sm", LANGUAGES.slice(3).some((l) => l.id === p.language) ? "border-primary bg-primary text-primary-foreground" : "bg-card")} value={LANGUAGES.slice(3).some((l) => l.id === p.language) ? p.language : ""} onChange={(e) => e.target.value && set({ language: e.target.value })} data-testid={`party-${i}-more-lang`}>
-                            <option value="">More languages…</option>
-                            {LANGUAGES.slice(3).map((l) => <option key={l.id} value={l.id}>{l.label}</option>)}
-                          </select>
-                        </div>
-                      </div>
-                      <div className="space-y-2">
                         <Label>Faith <span className="font-normal text-muted-foreground">(helps choose a scholar)</span></Label>
                         <select className="h-9 w-full rounded-lg border bg-background px-3 text-sm" value={mine ? p.religion || me?.religion || "" : p.religion} onChange={(e) => set({ religion: e.target.value })} data-testid={`party-${i}-religion`}>
                           <option value="">Not sure / skip</option>
-                          {RELIGIONS.map((r) => <option key={r.id} value={r.id}>{r.label[lang]}</option>)}
+                          {RELIGIONS.map((r) => <option key={r.id} value={r.id}>{tr(r.label, lang)}</option>)}
                         </select>
                       </div>
                     </div>
@@ -375,34 +385,40 @@ export default function NewCase() {
             <section className="space-y-8">
               <div>
                 <h1 className="text-3xl font-semibold">{t("stepPanel")}</h1>
-                <p className="mt-2 text-muted-foreground">Every expert here is verified. Their record shows how many cases ended resolved.</p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="text-sm text-muted-foreground">Speaks:</span>
-                <Chip active={langFilter === ""} onClick={() => setLangFilter("")}>Any language</Chip>
-                {LANGUAGES.map((l) => <Chip key={l.id} active={langFilter === l.id} onClick={() => setLangFilter(l.id)}>{l.label}</Chip>)}
-              </div>
-              <div>
-                <h2 className="mb-3 text-xl font-semibold">Psychologist <span className="text-sm font-normal text-muted-foreground">(always part of the panel)</span></h2>
-                <div className="grid gap-3 md:grid-cols-2">
-                  {(psychQ.data?.experts ?? []).map((e) => <ExpertCard key={e.id} e={e} selected={psych === e.id} onSelect={() => setPsych(e.id)} onView={() => setView(e.id)} />)}
-                  {psychQ.data && psychQ.data.experts.length === 0 && <p className="text-sm text-muted-foreground">No psychologist matches this language yet. Try another language.</p>}
-                </div>
+                <p className="mt-2 text-muted-foreground">Build the panel that suits your family: a psychologist, a scholar of your faith, or both. Every expert is verified, and each card shows the languages they speak and how many cases they&apos;ve helped mend.</p>
               </div>
               <div className="rounded-2xl border bg-card p-5">
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-4">
+                  <div>
+                    <div className="flex items-center gap-2 font-semibold">Include a psychologist <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-medium text-primary">Recommended</span></div>
+                    <div className="text-sm text-muted-foreground">Trained to keep hard conversations safe and moving forward.</div>
+                  </div>
+                  <Switch checked={wantsPsych} onCheckedChange={(v) => { setWantsPsych(v); if (!v) setPsych(null); }} data-testid="wants-psych" />
+                </div>
+              </div>
+              {wantsPsych && (
+                <div>
+                  <h2 className="mb-3 text-xl font-semibold">Psychologist</h2>
+                  <div className="grid gap-3 md:grid-cols-2">
+                    {(psychQ.data?.experts ?? []).map((e) => <ExpertCard key={e.id} e={e} selected={psych === e.id} paired={pairedWith(e.id)} onSelect={() => setPsych(psych === e.id ? null : e.id)} onView={() => setView(e.id)} />)}
+                  </div>
+                </div>
+              )}
+              <div className="rounded-2xl border bg-card p-5">
+                <div className="flex items-center justify-between gap-4">
                   <div>
                     <div className="font-semibold">Include a religious scholar</div>
-                    <div className="text-sm text-muted-foreground">Optional. Some families find guidance from their faith helps. Others just need a psychologist.</div>
+                    <div className="text-sm text-muted-foreground">Some families find guidance from their faith helps. Two scholars when the family follows different faiths.</div>
                   </div>
                   <Switch checked={wantsScholar} onCheckedChange={(v) => { setWantsScholar(v); if (!v) setScholars([]); }} data-testid="wants-scholar" />
                 </div>
               </div>
+              {!wantsPsych && !wantsScholar && <p className="rounded-xl bg-destructive/10 p-3 text-sm text-destructive" data-testid="need-expert">Choose at least one expert: a psychologist, a scholar, or both.</p>}
               {wantsScholar && (
                 <div>
                   <div className="mb-3 flex flex-wrap items-center gap-2">
                     <h2 className="mr-2 text-xl font-semibold">Scholar</h2>
-                    {SCHOLAR_RELIGIONS.map((r) => <Chip key={r.id} active={faithForScholar === r.id} onClick={() => setScholarFaith(r.id)} testId={`scholar-faith-${r.id}`}>{r.label[lang]}</Chip>)}
+                    {SCHOLAR_RELIGIONS.map((r) => <Chip key={r.id} active={faithForScholar === r.id} onClick={() => setScholarFaith(r.id)} testId={`scholar-faith-${r.id}`}>{tr(r.label, lang)}</Chip>)}
                   </div>
                   {partyFaiths.length > 1 && <p className="mb-3 rounded-xl bg-accent p-3 text-sm text-accent-foreground">The two sides follow different faiths ({partyFaiths.map(religionLabel).join(" and ")}). You can choose one scholar of each.</p>}
                   <div className="grid gap-3 md:grid-cols-2">
@@ -413,6 +429,7 @@ export default function NewCase() {
                           key={e.id}
                           e={e}
                           selected={sel}
+                          paired={pairedWith(e.id)}
                           onView={() => setView(e.id)}
                           onSelect={() =>
                             setScholars((cur) => {
@@ -460,7 +477,7 @@ export default function NewCase() {
                 <div className="rounded-2xl border border-gold/40 bg-accent/60 p-5">
                   <div className="text-sm text-accent-foreground">If every minute of every sitting is used</div>
                   <div className="font-heading text-3xl font-semibold" data-testid="estimate">{rupees(estimate)}</div>
-                  <div className="text-xs text-muted-foreground">Paid sitting by sitting. Unused minutes come back. Panel prep time is free.</div>
+                  <div className="text-xs text-muted-foreground">Paid sitting by sitting. Unused minutes come back.{chosen.length > 1 ? " Panel prep time is free." : ""}</div>
                 </div>
               )}
               <label className="flex cursor-pointer items-start gap-3 rounded-2xl border bg-card p-4">

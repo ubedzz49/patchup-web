@@ -8,7 +8,7 @@ import { ArrowLeft, ArrowRight, Check, HeartHandshake, Sparkles } from "lucide-r
 import { Wordmark } from "@/components/brand";
 import { ButtonLink } from "@/components/button-link";
 import { LangToggle } from "@/components/shell";
-import { CATEGORIES } from "@/content/catalog";
+import { CATEGORIES, tr } from "@/content/catalog";
 import { DISPUTES } from "@/content/disputes";
 import { useSession } from "@/lib/session";
 
@@ -28,7 +28,7 @@ export default function DisputePage({ params }: { params: Promise<{ category: st
       <main className="mx-auto max-w-5xl px-4 pb-20">
         <Link href="/#types" className="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="size-4 rtl:rotate-180" /> All kinds of disagreements</Link>
         <motion.section initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="mt-6 rounded-[2rem] bg-gradient-to-br from-accent via-card to-card p-8 md:p-12">
-          <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-medium text-primary">{cat.label[lang]}</span>
+          <span className="rounded-full bg-background/70 px-3 py-1 text-xs font-medium text-primary">{tr(cat.label, lang)}</span>
           <h1 className="mt-4 max-w-3xl text-4xl font-semibold leading-tight md:text-5xl" data-testid="dispute-title">{d.title}</h1>
           <p className="mt-4 max-w-2xl text-lg leading-relaxed text-muted-foreground">{d.lead}</p>
           <div className="mt-8 flex flex-wrap gap-3">
@@ -63,7 +63,7 @@ export default function DisputePage({ params }: { params: Promise<{ category: st
         <section className="mt-6 rounded-3xl border bg-card p-7">
           <h2 className="text-xl font-semibold">Common situations</h2>
           <div className="mt-4 flex flex-wrap gap-2">
-            {cat.subs.map((s) => <span key={s.id} className="rounded-full bg-muted px-3 py-1.5 text-sm">{s.label[lang]}</span>)}
+            {cat.subs.map((s) => <span key={s.id} className="rounded-full bg-muted px-3 py-1.5 text-sm">{tr(s.label, lang)}</span>)}
           </div>
           <p className="mt-5 text-sm text-muted-foreground">{d.scholarNote}</p>
         </section>
