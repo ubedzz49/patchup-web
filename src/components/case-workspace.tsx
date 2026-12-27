@@ -3,7 +3,7 @@ import { useMemo, useState } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "sonner";
-import { BookOpen, Brain, CalendarPlus, Check, CheckCircle2, Clock, CreditCard, Flag, Hourglass, Loader2, Lock, Plus, Sparkles, Trash2, Users, Video, X } from "lucide-react";
+import { BookOpen, Brain, CalendarPlus, Check, CheckCircle2, Clock, CreditCard, Flag, Hourglass, Loader2, Lock, PauseCircle, Plus, Sparkles, Trash2, Users, Video, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -132,7 +132,7 @@ export function CaseWorkspace({ id }: { id: string }) {
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><CaseCode code={c.code} /> <span>“{c.title}”</span></p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <CaseStatus status={c.status} outcome={c.outcome} />
-            {c.status === "active" && left !== null && <span className="inline-flex items-center gap-1"><Hourglass className="size-3.5" /> {left} days left of 30</span>}
+            {c.status === "active" && left !== null && <span className="inline-flex items-center gap-1" data-testid="days-left"><Hourglass className="size-3.5" /> {left} days left {c.extendedAt ? "(extended)" : "of 30"}</span>}
             <span>{c.parties.map((p: any) => p.name).join(" · ")}</span>
           </div>
         </div>
@@ -143,6 +143,21 @@ export function CaseWorkspace({ id }: { id: string }) {
         )}
       </div>
 
+      {/* paused at day 30, waiting on the family: our team calls them */}
+      {c.status === "stalled" && (
+        <div className="flex gap-4 rounded-3xl border-2 border-amber-300/70 bg-amber-50 p-6" data-testid="stalled-banner">
+          <PauseCircle className="size-8 shrink-0 text-amber-700" />
+          <div>
+            <div className="font-semibold text-amber-950">{isOwner ? "Your 30 days are over, and a few sittings are still waiting" : "This case is paused"}</div>
+            <p className="mt-1 text-sm text-amber-900/80">
+              {isOwner
+                ? "That's okay, life gets busy. Our team will call you in the next few days to plan the next step with you: a little more time, or closing the case. Please pick up when we call. If we can't reach you within 7 days, the case closes without a refund for sittings that were paid but not held."
+                : "The 30 days are over and the family still has sittings pending. Our team is calling them to decide whether to extend or close. Nothing for you to do."}
+            </p>
+          </div>
+        </div>
+      )}
+
       {/* closed */}
       {c.status === "closed" && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("rounded-3xl p-8", c.outcome === "resolved" ? "bg-gradient-to-br from-accent to-card border border-gold/40" : "border bg-card")} data-testid="closed-banner">
@@ -150,11 +165,16 @@ export function CaseWorkspace({ id }: { id: string }) {
           <h2 className="mt-3 text-2xl font-semibold">{c.outcome === "resolved" || c.outcome === "partly" ? t("resolvedTitle") : t("unresolvedTitle")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Closed as “{OUTCOME[c.outcome]}”.{" "}
-            {c.outcome === "violation" ? "The conduct terms were broken, so as agreed there is no refund." : isOwner ? "Any unused amount has been refunded to you." : "Your payout for this case is released."}
+            {c.outcome === "violation"
+              ? "The conduct terms were broken, so as agreed there is no refund."
+              : c.outcome === "expired" && c.forfeited
+                ? isOwner ? "As the terms say, sittings that were paid but not held weren't refunded." : "Your payout for the minutes you sat is released."
+                : isOwner ? "Any unused amount has been refunded to you." : "Your payout for this case is released."}
           </p>
         </motion.div>
       )}
-      {isOwner && c.status === "closed" && c.outcome !== "violation" && (
+      {/* a case that ran out of time before anyone sat together has nothing to rate */}
+      {isOwner && c.status === "closed" && c.outcome !== "violation" && !(c.outcome === "expired" && !c.sittings.some((s: Sitting) => s.status === "completed")) && (
         <RatePanel caseId={id} experts={experts.filter((e) => e.status === "accepted")} />
       )}
 

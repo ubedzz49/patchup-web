@@ -3,6 +3,7 @@ import { cn } from "@/lib/utils";
 const CASE: Record<string, [string, string]> = {
   awaiting_panel: ["Waiting for panel", "bg-amber-100 text-amber-900"],
   active: ["In progress", "bg-emerald-100 text-emerald-900"],
+  stalled: ["Paused", "bg-amber-100 text-amber-900"],
   closed: ["Closed", "bg-stone-200 text-stone-800"],
   cancelled: ["Cancelled", "bg-stone-200 text-stone-700"],
 };
@@ -15,7 +16,7 @@ const SITTING: Record<string, [string, string]> = {
   missed: ["Missed", "bg-rose-100 text-rose-900"],
   cancelled: ["Cancelled", "bg-stone-200 text-stone-700"],
 };
-export const OUTCOME: Record<string, string> = { resolved: "Resolved", partly: "Partly resolved", unresolved: "Not resolved", party_no_show: "The other side didn't join", violation: "Closed for conduct", cancelled: "Cancelled" };
+export const OUTCOME: Record<string, string> = { resolved: "Resolved", partly: "Partly resolved", unresolved: "Not resolved", party_no_show: "The other side didn't join", violation: "Closed for conduct", cancelled: "Cancelled", expired: "Time ran out" };
 
 export function CaseStatus({ status, outcome }: { status: string; outcome?: string | null }) {
   const [label, cls] = CASE[status] ?? [status, "bg-muted"];
