@@ -13,6 +13,7 @@ import { api } from "@/lib/api";
 import { day, daysLeft, when } from "@/lib/format";
 import { useSession } from "@/lib/session";
 import { CaseCode } from "@/components/case-code";
+import { KintsugiSeam, Stagger, StaggerItem } from "@/components/motion";
 
 export default function UserHome() {
   const { me, t, lang } = useSession();
@@ -24,10 +25,13 @@ export default function UserHome() {
     <div className="space-y-10">
       <div className="grid gap-6 md:grid-cols-[1.3fr_1fr]">
         <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary to-[#a94f33] p-8 text-primary-foreground shadow-lg shadow-primary/20">
-          <Sprout className="absolute -bottom-6 -right-4 size-40 text-white/10" />
-          <h1 className="text-3xl font-semibold">{t("hello")}, {first} 🌿</h1>
-          <p className="mt-3 max-w-md text-primary-foreground/85">{t("homeLead")}</p>
-          <ButtonLink href="/app/cases/new" variant="secondary" size="lg" className="mt-6 h-11 rounded-full px-5" data-testid="new-case">
+          <div aria-hidden className="aurora-blob -right-16 -top-20 size-64 bg-white/10" />
+          <div aria-hidden className="aurora-blob aurora-delay -bottom-24 left-10 size-64 bg-[#f6dd8f]/20" />
+          <motion.div aria-hidden className="absolute -bottom-6 -right-4" animate={{ rotate: [0, 4, 0] }} transition={{ duration: 8, repeat: Infinity, ease: "easeInOut" }}><Sprout className="size-40 text-white/10" /></motion.div>
+          <h1 className="relative text-3xl font-semibold">{t("hello")}, <span className="font-display italic">{first}</span> 🌿</h1>
+          <KintsugiSeam className="relative -ml-2 mt-1 w-56" delay={0.4} />
+          <p className="relative mt-2 max-w-md text-primary-foreground/85">{t("homeLead")}</p>
+          <ButtonLink href="/app/cases/new" variant="secondary" size="lg" className="relative mt-6 h-11 rounded-full px-5 shadow-md transition hover:scale-[1.03]" data-testid="new-case">
             <Plus className="size-4" /> {t("startCase")}
           </ButtonLink>
         </motion.div>
@@ -42,12 +46,13 @@ export default function UserHome() {
             <p className="mx-auto max-w-md text-muted-foreground">{t("noCases")}</p>
           </div>
         )}
-        <div className="grid gap-4 md:grid-cols-2">
+        <Stagger className="grid gap-4 md:grid-cols-2">
           {cases.map((c) => {
             const pct = c.total ? Math.round((c.done / c.total) * 100) : 0;
             const left = daysLeft(c.deadline_at);
             return (
-              <Link key={c.id} href={`/app/cases/${c.id}`} className="group rounded-3xl border bg-card p-6 transition hover:-translate-y-0.5 hover:shadow-lg" data-testid="case-card">
+              <StaggerItem key={c.id}>
+              <Link href={`/app/cases/${c.id}`} className="lift group block rounded-3xl border bg-card p-6" data-testid="case-card">
                 <div className="flex items-start justify-between gap-3">
                   <div>
                     <div className="text-xs font-medium uppercase tracking-wide text-primary">{catLabel(c.category, lang)}</div>
@@ -59,7 +64,7 @@ export default function UserHome() {
                 {c.status === "active" && (
                   <>
                     <div className="mt-5 h-2 overflow-hidden rounded-full bg-muted">
-                      <div className="h-full rounded-full bg-gradient-to-r from-primary to-gold" style={{ width: `${pct}%` }} />
+                      <motion.div className="h-full rounded-full bg-gradient-to-r from-primary to-gold" initial={{ width: 0 }} animate={{ width: `${pct}%` }} transition={{ duration: 1.1, ease: [0.22, 1, 0.36, 1] }} />
                     </div>
                     <div className="mt-2 flex justify-between text-xs text-muted-foreground">
                       <span>{c.done} of {c.total} sittings done</span>
@@ -75,9 +80,10 @@ export default function UserHome() {
                   <ArrowRight className="size-4 text-primary transition group-hover:translate-x-1" />
                 </div>
               </Link>
+              </StaggerItem>
             );
           })}
-        </div>
+        </Stagger>
       </section>
       <WhatsAppToggle source="/whatsapp" />
     </div>

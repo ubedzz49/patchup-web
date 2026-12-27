@@ -10,6 +10,9 @@
   --font-sans: var(--font-sans);
   --font-mono: var(--font-geist-mono);
   --font-heading: var(--font-serif);
+  --font-display: var(--font-display);
+  --font-arabic: var(--font-arabic);
+  --font-sanskrit: var(--font-sanskrit);
   --color-gold: var(--gold);
   --color-soft: var(--soft);
   --color-sidebar-ring: var(--sidebar-ring);
@@ -202,4 +205,57 @@
 .grain {
   background-image: radial-gradient(rgba(194, 96, 63, 0.06) 1px, transparent 1px);
   background-size: 18px 18px;
+}
+
+/* ---- v8 motion and display type ---- */
+.font-display { font-family: var(--font-display), var(--font-serif), Georgia, serif; letter-spacing: 0; }
+.font-arabic { font-family: var(--font-arabic), var(--font-urdu), serif; }
+.font-sanskrit { font-family: var(--font-sanskrit), var(--font-deva), serif; }
+
+/* gold that catches the light, for one or two words at a time */
+/* on dark (primary) backgrounds the gold needs to be light */
+.bg-primary .text-gold-shimmer, [class*="from-primary"] .text-gold-shimmer { background-image: linear-gradient(100deg, #f3d488 0%, #fff1c1 45%, #f3d488 60%, #e2b54f 100%); }
+.text-gold-shimmer {
+  background: linear-gradient(100deg, #8f5f12 0%, #b07d1f 32%, #e2b54f 46%, #f3d488 50%, #e2b54f 54%, #b07d1f 68%, #8f5f12 100%);
+  background-size: 220% 100%;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  animation: shimmer 5s ease-in-out infinite;
+}
+@keyframes shimmer { 0%, 100% { background-position: 100% 0; } 50% { background-position: 0 0; } }
+
+.aurora-blob { position: absolute; border-radius: 9999px; filter: blur(64px); animation: drift 22s ease-in-out infinite; }
+.aurora-delay { animation-delay: -7s; animation-duration: 26s; }
+.aurora-delay-2 { animation-delay: -14s; animation-duration: 30s; }
+@keyframes drift {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  33% { transform: translate(4rem, 2rem) scale(1.08); }
+  66% { transform: translate(-3rem, 3rem) scale(0.95); }
+}
+
+/* a quiet endless row (the quote wall); pauses on hover */
+.marquee { display: flex; width: max-content; animation: marquee 70s linear infinite; }
+.marquee:hover { animation-play-state: paused; }
+@keyframes marquee { to { transform: translateX(-50%); } }
+[dir="rtl"] .marquee { animation-direction: reverse; }
+
+/* cards that lift a little under the pointer */
+.lift { transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s, border-color 0.35s; }
+.lift:hover { transform: translateY(-3px); box-shadow: 0 14px 32px -16px rgb(120 60 30 / 0.28); border-color: color-mix(in oklab, var(--primary) 35%, var(--border)); }
+
+/* a soft gradient ring around special cards */
+.ring-glow { position: relative; isolation: isolate; }
+.ring-glow::before {
+  content: ""; position: absolute; inset: -1px; z-index: -1; border-radius: inherit; padding: 1px;
+  background: conic-gradient(from var(--angle, 0deg), transparent 0 60%, color-mix(in oklab, var(--gold) 80%, white) 75%, transparent 90%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: spin-angle 6s linear infinite;
+}
+@property --angle { syntax: "<angle>"; initial-value: 0deg; inherits: false; }
+@keyframes spin-angle { to { --angle: 360deg; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .text-gold-shimmer, .aurora-blob, .marquee, .ring-glow::before { animation: none; }
+  .lift:hover { transform: none; }
 }

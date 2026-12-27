@@ -1,5 +1,7 @@
 "use client";
 import { useMemo, useState } from "react";
+import { CaseName } from "./case-name";
+import { KintsugiSeam } from "./motion";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "motion/react";
 import { toast } from "sonner";
@@ -135,7 +137,7 @@ export function CaseWorkspace({ id }: { id: string }) {
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wide text-primary">
             {catLabel(c.category, lang)} · {subLabel(c.category, c.subType, lang)}
           </div>
-          <h1 className="mt-1 text-3xl font-semibold" data-testid="case-title">{c.displayName ?? c.title}</h1>
+          <motion.h1 initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }} className="mt-1 text-3xl font-semibold md:text-4xl" data-testid="case-title"><CaseName name={c.displayName ?? c.title} /></motion.h1>
           <p className="mt-1 flex flex-wrap items-center gap-2 text-sm text-muted-foreground"><CaseCode code={c.code} /> <span>“{c.title}”</span></p>
           <div className="mt-2 flex flex-wrap items-center gap-3 text-sm text-muted-foreground">
             <CaseStatus status={c.status} outcome={c.outcome} />
@@ -169,7 +171,8 @@ export function CaseWorkspace({ id }: { id: string }) {
       {/* closed */}
       {c.status === "closed" && (
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className={cn("rounded-3xl p-8", c.outcome === "resolved" ? "bg-gradient-to-br from-accent to-card border border-gold/40" : "border bg-card")} data-testid="closed-banner">
-          <Sparkles className="size-8 text-gold" />
+          <motion.div initial={{ rotate: -20, scale: 0.6 }} animate={{ rotate: 0, scale: 1 }} transition={{ type: "spring", stiffness: 200, damping: 12 }} className="inline-block"><Sparkles className="size-8 text-gold" /></motion.div>
+          {(c.outcome === "resolved" || c.outcome === "partly") && <KintsugiSeam className="mt-1 w-56" />}
           <h2 className="mt-3 text-2xl font-semibold">{c.outcome === "resolved" || c.outcome === "partly" ? t("resolvedTitle") : t("unresolvedTitle")}</h2>
           <p className="mt-2 text-sm text-muted-foreground">
             Closed as “{OUTCOME[c.outcome]}”.{" "}

@@ -47,7 +47,7 @@ export function Avatar({ name, role, size = "md" }: { name: string; role: string
 
 export function ExpertCard({ e, selected, onSelect, onView, paired }: { e: Expert; selected?: boolean; onSelect?: () => void; onView?: () => void; paired?: string }) {
   return (
-    <div className={cn("flex flex-col rounded-2xl border bg-card p-5 transition", selected ? "border-primary ring-2 ring-primary/25" : "hover:shadow-md")} data-testid="expert-card">
+    <div className={cn("lift flex flex-col rounded-2xl border bg-card p-5", selected ? "border-primary ring-2 ring-primary/25" : "")} data-testid="expert-card">
       <div className="flex gap-3">
         <Avatar name={e.name} role={e.role} />
         <div className="min-w-0 flex-1">

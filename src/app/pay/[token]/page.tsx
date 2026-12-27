@@ -86,7 +86,7 @@ export default function PayLinkPage({ params }: { params: Promise<{ token: strin
           <motion.div aria-hidden className="absolute -right-10 -top-10 size-48 rounded-full bg-white/10" animate={{ scale: [1, 1.08, 1] }} transition={{ duration: 6, repeat: Infinity }} />
           <div className="relative">
             <div className="flex items-center gap-2 text-sm font-medium text-primary-foreground/80"><Heart className="size-4" /> {d.sponsor.name}, you&apos;ve been asked to help</div>
-            <h1 className="mt-3 text-3xl font-semibold leading-tight" data-testid="pay-case-name">{d.case.name}</h1>
+            <h1 className="mt-3 text-3xl font-semibold leading-tight" data-testid="pay-case-name">{d.case.name.includes(": ") ? <>{d.case.name.slice(0, d.case.name.indexOf(": "))}: <span className="font-display font-medium italic text-[#fbe3a0]">{d.case.name.slice(d.case.name.indexOf(": ") + 2)}</span></> : d.case.name}</h1>
             <p className="mt-3 max-w-xl text-primary-foreground/90">{d.case.askedBy} started guided family sittings {d.case.panel.length ? `with ${d.case.panel.map((p) => p.name).join(" and ")}` : "with a verified panel"}. Paying for a sitting is a quiet way to say you want them to talk again.</p>
             <div className="mt-5 flex flex-wrap gap-2 text-xs">
               <span className="inline-flex items-center gap-1 rounded-full bg-white/15 px-3 py-1"><Lock className="size-3" /> You see sittings and amounts only</span>

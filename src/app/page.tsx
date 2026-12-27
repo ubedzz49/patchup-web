@@ -6,7 +6,9 @@ import { CATEGORIES, tr } from "@/content/catalog";
 import { DISPUTES } from "@/content/disputes";
 import Link from "next/link";
 import { motion } from "motion/react";
-import { ArrowRight, BookOpen, Brain, CalendarCheck, HandHeart, Lock, MessageCircleHeart, PhoneCall, ShieldCheck, UserRound, Users, Video } from "lucide-react";
+import { ArrowRight, BookOpen, Brain, CalendarCheck, Gift, Globe2, HandCoins, HandHeart, Lock, MessageCircleHeart, PhoneCall, ShieldCheck, UserRound, Users, Video } from "lucide-react";
+import { Aurora, CountUp, Float, KintsugiSeam, Reveal, Stagger, StaggerItem, WordReveal } from "@/components/motion";
+import { QuoteOriginal } from "@/components/quote-card";
 import { Wordmark } from "@/components/brand";
 import { ButtonLink } from "@/components/button-link";
 import { LangToggle } from "@/components/shell";
@@ -46,6 +48,7 @@ export default function Landing() {
             <a href="#how" className="hover:text-foreground">{t("howItWorks")}</a>
             <a href="#panel" className="hover:text-foreground">Your panel</a>
             <a href="#pricing" className="hover:text-foreground">Pricing</a>
+            <a href="#give" className="hover:text-foreground">Give</a>
             <a href="#safety" className="hover:text-foreground">Safety</a>
             <a href="#faq" className="hover:text-foreground">FAQ</a>
           </nav>
@@ -62,15 +65,28 @@ export default function Landing() {
 
       {/* hero */}
       <section className="relative overflow-hidden">
-        <div className="pointer-events-none absolute -left-40 -top-40 size-[34rem] rounded-full bg-primary/10 blur-3xl" />
-        <div className="pointer-events-none absolute -right-32 top-24 size-[28rem] rounded-full bg-gold/15 blur-3xl" />
+        <Aurora />
         <div className="relative mx-auto grid max-w-6xl items-center gap-10 px-4 pb-20 pt-14 md:grid-cols-[1.1fr_0.9fr] md:pt-24">
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
             <span className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-accent/70 px-3 py-1 text-xs font-medium text-accent-foreground">
               <HandHeart className="size-3.5" /> {t("tagline")}
             </span>
-            <h1 className="mt-6 text-4xl font-semibold leading-[1.1] md:text-6xl">{t("heroTitle")}</h1>
-            <p className="mt-6 max-w-xl text-lg leading-relaxed text-muted-foreground">{t("heroSub")}</p>
+            <h1 className="mt-6 text-4xl font-semibold leading-[1.1] md:text-6xl" data-testid="hero-title">
+              {(() => {
+                // first sentence plain, the second (the promise) in gold
+                const parts = t("heroTitle").match(/^(.+?[.।۔])\s*(.*)$/);
+                return parts ? (
+                  <>
+                    <WordReveal text={parts[1]} />{" "}
+                    <WordReveal text={parts[2]} gold delay={0.5} />
+                  </>
+                ) : (
+                  <WordReveal text={t("heroTitle")} />
+                );
+              })()}
+            </h1>
+            <KintsugiSeam className="mt-4 w-72 md:w-96" delay={1.2} />
+            <motion.p initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 1, duration: 0.8 }} className="mt-4 max-w-xl text-lg leading-relaxed text-muted-foreground">{t("heroSub")}</motion.p>
             <div className="mt-8 flex flex-wrap gap-3">
               <ButtonLink href={startHref} size="lg" className="h-12 rounded-full px-6 text-base" data-testid="hero-start">
                 {t("startCase")} <ArrowRight className="size-4 rtl:rotate-180" />
@@ -86,8 +102,9 @@ export default function Landing() {
             </div>
           </motion.div>
 
-          <motion.div initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} transition={{ duration: 0.8, delay: 0.15 }} className="relative">
-            <div dir="ltr" className="rounded-[2rem] border bg-card p-6 shadow-xl shadow-primary/5">
+          <motion.div initial={{ opacity: 0, scale: 0.94, rotate: -1.5 }} animate={{ opacity: 1, scale: 1, rotate: 0 }} transition={{ duration: 0.9, delay: 0.3, ease: [0.22, 1, 0.36, 1] }} className="relative">
+            <Float amplitude={6} duration={7}>
+            <div dir="ltr" className="ring-glow rounded-[2rem] border bg-card/90 p-6 shadow-2xl shadow-primary/10 backdrop-blur">
               <div className="flex items-center gap-3">
                 <div className="flex -space-x-3">
                   {["bg-[#2f7d6d]", "bg-[#2e3a87]", "bg-primary"].map((c, i) => (
@@ -100,27 +117,52 @@ export default function Landing() {
                   <div className="text-sm font-semibold">Together · Listening</div>
                   <div className="text-xs text-muted-foreground">Psychologist · Scholar · Both of you</div>
                 </div>
-                <span className="ml-auto rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800">Live</span>
+                <span className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-medium text-emerald-800"><span className="relative flex size-2"><span className="absolute inline-flex size-full animate-ping rounded-full bg-emerald-500 opacity-60" /><span className="relative inline-flex size-2 rounded-full bg-emerald-600" /></span>Live</span>
               </div>
               <div className="mt-5 space-y-3">
-                <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-muted p-3 text-sm">Before we begin, each of you will speak for five minutes. The other only listens.</div>
-                <div className="ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-primary/10 p-3 text-sm">I didn&apos;t know he felt left out when Papa fell ill…</div>
-                <div className="max-w-[85%] rounded-2xl rounded-tl-sm bg-accent p-3 text-sm italic">“Seek first to understand, then to be understood.”</div>
+                {[
+                  { c: "max-w-[85%] rounded-2xl rounded-tl-sm bg-muted p-3 text-sm", t: "Before we begin, each of you will speak for five minutes. The other only listens." },
+                  { c: "ml-auto max-w-[80%] rounded-2xl rounded-tr-sm bg-primary/10 p-3 text-sm", t: "I didn\u2019t know he felt left out when Papa fell ill\u2026" },
+                  { c: "font-display max-w-[85%] rounded-2xl rounded-tl-sm bg-accent p-3 text-base italic", t: "\u201cSeek first to understand, then to be understood.\u201d" },
+                ].map((b, i) => (
+                  <motion.div key={i} className={b.c} initial={{ opacity: 0, y: 10, scale: 0.96 }} animate={{ opacity: 1, y: 0, scale: 1 }} transition={{ delay: 1.1 + i * 0.7, duration: 0.5, ease: [0.22, 1, 0.36, 1] }}>
+                    {b.t}
+                  </motion.div>
+                ))}
               </div>
             </div>
-            <div className="absolute -bottom-6 -left-6 hidden rounded-2xl border bg-card px-4 py-3 shadow-lg md:block">
+            </Float>
+            <motion.div initial={{ opacity: 0, x: -16 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 2.4, duration: 0.6 }} className="absolute -bottom-6 -left-6 hidden rounded-2xl border bg-card px-4 py-3 shadow-lg md:block">
               <div className="text-xs text-muted-foreground">Families helped to talk again</div>
               <div className="font-heading text-2xl font-semibold">within 30 days</div>
-            </div>
+            </motion.div>
           </motion.div>
         </div>
+      </section>
+
+      {/* numbers that matter */}
+      <section className="border-y bg-card/50">
+        <Stagger className="mx-auto grid max-w-6xl grid-cols-2 gap-6 px-4 py-8 text-center md:grid-cols-4">
+          {[
+            { n: 30, s: " days", l: "from first word to the last sitting" },
+            { n: 6, s: "", l: "languages: English, हिन्दी, اردو, தமிழ், తెలుగు, മലയാളം" },
+            { n: 3, s: " free", l: "first cases with every new expert" },
+            { n: 1, p: "₹", s: "/min", l: "is where expert rates start" },
+          ].map((x) => (
+            <StaggerItem key={x.l}>
+              <div className="font-heading text-4xl font-semibold text-primary md:text-5xl"><CountUp to={x.n} prefix={x.p} suffix={x.s} /></div>
+              <div className="mx-auto mt-1 max-w-[14rem] text-xs text-muted-foreground">{x.l}</div>
+            </StaggerItem>
+          ))}
+        </Stagger>
       </section>
 
       {/* story */}
       <section className="mx-auto max-w-6xl px-4 py-16">
         <motion.div {...fade} className="mb-10 text-center">
           <p className="text-sm font-semibold uppercase tracking-widest text-primary">{t("firstCrack")}</p>
-          <h2 className="mt-2 text-3xl font-semibold md:text-4xl">Fix it before it&apos;s too late</h2>
+          <h2 className="mt-2 text-3xl font-semibold md:text-4xl">Fix it before it&apos;s <span className="font-display italic text-gold-shimmer">too late</span></h2>
+          <KintsugiSeam className="mx-auto mt-2" />
           <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">Patch Up is for the matters that can still be solved by talking: before lawyers, before years of silence.</p>
         </motion.div>
         <StoryStrip />
@@ -131,7 +173,7 @@ export default function Landing() {
         <motion.h2 {...fade} className="text-center text-2xl font-semibold md:text-3xl">What families bring to Patch Up</motion.h2>
         <div className="mt-8 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {CATEGORIES.filter((c) => DISPUTES[c.id]).map((c) => (
-            <Link key={c.id} href={`/help/${c.id}`} data-testid={`type-${c.id}`} className="group rounded-2xl border bg-card p-4 transition hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-sm">
+            <Link key={c.id} href={`/help/${c.id}`} data-testid={`type-${c.id}`} className="lift group rounded-2xl border bg-card p-4">
               <div className="font-medium">{tr(c.label, lang)}</div>
               <div className="mt-1 line-clamp-2 text-xs text-muted-foreground">{DISPUTES[c.id].title}</div>
             </Link>
@@ -143,27 +185,27 @@ export default function Landing() {
       <section id="how" className="bg-card/60 py-20">
         <div className="mx-auto max-w-6xl px-4">
           <motion.h2 {...fade} className="text-center text-3xl font-semibold md:text-4xl">{t("howItWorks")}</motion.h2>
-          <div className="mt-12 grid gap-6 md:grid-cols-4">
+          <Stagger className="mt-12 grid gap-6 md:grid-cols-4">
             {JOURNEY.map((j, i) => (
-              <motion.div key={j.title} {...fade} transition={{ duration: 0.6, delay: i * 0.1 }} className="relative rounded-3xl border bg-background p-6">
-                <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary">
+              <StaggerItem key={j.title} className="lift group relative rounded-3xl border bg-background p-6">
+                <span className="grid size-12 place-items-center rounded-2xl bg-primary/10 text-primary transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
                   <j.icon className="size-6" />
                 </span>
                 <span className="absolute right-6 top-6 font-heading text-3xl text-gold/50">0{i + 1}</span>
                 <h3 className="mt-5 text-lg font-semibold">{j.title}</h3>
                 <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{j.body}</p>
-              </motion.div>
+              </StaggerItem>
             ))}
-          </div>
+          </Stagger>
           <motion.div {...fade} className="mt-14 rounded-3xl border bg-background p-6 md:p-8">
             <h3 className="text-xl font-semibold">The sittings, all within 30 days</h3>
-            <p className="mt-1 text-sm text-muted-foreground">Before each family sitting, your panel meets for 10 minutes to prepare. You are never charged for that.</p>
+            <p className="mt-1 text-sm text-muted-foreground">With two or more experts, your panel meets for 10 minutes before each family sitting to prepare. You are never charged for that.</p>
             <ol className="mt-6 grid gap-3 md:grid-cols-7">
               {SITTINGS.map((s, i) => (
-                <li key={i} className={`rounded-2xl p-4 text-sm ${s.t === "60 min" ? "bg-primary text-primary-foreground" : "bg-muted"}`}>
+                <motion.li key={i} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.08, duration: 0.5 }} className={`rounded-2xl p-4 text-sm ${s.t === "60 min" ? "bg-gradient-to-br from-primary to-[#9a3f25] text-primary-foreground shadow-md shadow-primary/20" : "bg-muted"}`}>
                   <div className="font-heading text-lg font-semibold">{s.t}</div>
                   <div className={s.t === "60 min" ? "text-primary-foreground/85" : "text-muted-foreground"}>{s.what}</div>
-                </li>
+                </motion.li>
               ))}
             </ol>
             <p className="mt-4 text-sm text-muted-foreground">Things settle sooner? Close the case after any family sitting and pay only for the minutes used.</p>
@@ -176,11 +218,11 @@ export default function Landing() {
         <motion.h2 {...fade} className="text-center text-3xl font-semibold md:text-4xl">A panel that listens to everyone</motion.h2>
         <div className="mt-12 grid gap-6 md:grid-cols-3">
           {[
-            { icon: Brain, title: "Psychologist", tag: "Recommended", body: "A verified, licensed psychologist who keeps the conversation safe, fair and moving forward.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
+            { icon: Brain, title: "Psychologist", tag: "Recommended", body: "A verified, licensed psychologist who keeps the conversation safe, fair and moving forward. Choose a psychologist, a scholar, or both: at least one.", color: "from-[#e1eee8] to-card", ic: "text-[#2f7d6d]" },
             { icon: BookOpen, title: "Scholar of your faith", tag: "If you wish", body: "A Maulana, Pandit, Father or Granthi who brings wisdom from your tradition. Two scholars when the two sides follow different faiths.", color: "from-[#e6e7f5] to-card", ic: "text-[#2e3a87]" },
             { icon: UserRound, title: "Someone you both trust", tag: "Optional", body: "An elder or friend you both respect can sit in on the family sittings. Added only by you.", color: "from-accent to-card", ic: "text-primary" },
           ].map((p, i) => (
-            <motion.div key={p.title} {...fade} transition={{ duration: 0.6, delay: i * 0.1 }} className={`rounded-3xl border bg-gradient-to-b p-7 ${p.color}`}>
+            <motion.div key={p.title} {...fade} transition={{ duration: 0.6, delay: i * 0.1 }} className={`lift rounded-3xl border bg-gradient-to-b p-7 ${p.color}`}>
               <p.icon className={`size-9 ${p.ic}`} />
               <div className="mt-5 flex items-center gap-2">
                 <h3 className="text-xl font-semibold">{p.title}</h3>
@@ -190,17 +232,32 @@ export default function Landing() {
             </motion.div>
           ))}
         </div>
-        <motion.div {...fade} className="mt-12 grid gap-4 md:grid-cols-5">
-          {(["islam", "hinduism", "christianity", "sikhism", "humanity"] as const).map((r) => {
-            const q = QUOTES[r][0];
-            return (
-              <figure key={r} className="rounded-2xl border bg-card p-4">
-                <blockquote dir="ltr" className="text-sm leading-relaxed">“{q.meaning}”</blockquote>
-                <figcaption className="mt-2 text-xs font-medium text-primary">{q.ref}</figcaption>
-              </figure>
-            );
-          })}
-        </motion.div>
+      </section>
+
+      {/* words that mend: a slow wall of lines from every tradition */}
+      <section id="words-that-mend" className="relative overflow-hidden bg-gradient-to-b from-card/40 via-accent/40 to-transparent py-16" data-testid="quote-wall">
+        <Reveal className="mx-auto max-w-3xl px-4 text-center">
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Every tradition says it</p>
+          <h2 className="font-display mt-2 text-4xl font-medium italic md:text-5xl">Words that <span className="text-gold-shimmer">mend</span></h2>
+          <KintsugiSeam className="mx-auto mt-2" />
+        </Reveal>
+        <div className="mt-10 [mask-image:linear-gradient(90deg,transparent,#000_8%,#000_92%,transparent)]">
+          <div className="marquee gap-5 px-2" dir="ltr">
+            {[0, 1].map((dup) => (
+              <div key={dup} className="flex gap-5" aria-hidden={dup === 1}>
+                {(["islam", "hinduism", "christianity", "sikhism", "humanity"] as const).flatMap((r) => QUOTES[r].slice(0, 3).map((q) => ({ q, r }))).map(({ q, r }, k) => (
+                  <figure key={`${r}${k}`} className="lift flex w-[22rem] shrink-0 flex-col justify-between rounded-3xl border bg-card/90 p-6 shadow-sm">
+                    <div>
+                      <QuoteOriginal q={q} className="mb-2 line-clamp-2" />
+                      <blockquote className="font-display text-xl italic leading-snug">&ldquo;{q.meaning}&rdquo;</blockquote>
+                    </div>
+                    <figcaption className="mt-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-[0.16em] text-primary"><span className="h-px w-6 bg-gold" />{q.ref}</figcaption>
+                  </figure>
+                ))}
+              </div>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* in families' own words */}
@@ -243,6 +300,29 @@ export default function Landing() {
         </div>
       </section>
 
+      {/* v7: someone else can pay */}
+      <section id="give" className="mx-auto max-w-6xl px-4 py-20">
+        <Reveal className="text-center">
+          <p className="text-sm font-semibold uppercase tracking-widest text-primary">Far away, still family</p>
+          <h2 className="mt-2 text-3xl font-semibold md:text-4xl">Someone else can pay</h2>
+          <p className="mx-auto mt-3 max-w-2xl text-muted-foreground">A brother in Dubai, a daughter in Toronto, an aunt who wants everyone at her table again. They pay by card from any country; refunds always go back to whoever paid.</p>
+        </Reveal>
+        <Stagger className="mt-10 grid gap-6 md:grid-cols-3">
+          {[
+            { icon: HandCoins, title: "Send a pay link", body: "From your case, send a link by SMS or WhatsApp. They see the sittings and amounts, never what's said, and pay for one sitting or all of them." },
+            { icon: Globe2, title: "Pay ahead, from anywhere", body: "Money paid ahead pays each sitting the moment it's booked. Whatever isn't used goes back to them when the case closes." },
+            { icon: Gift, title: "Gift sittings", body: "For someone who keeps saying it's too late. The gift waits on their number and pays for their sittings when they're ready.", href: "/gift" },
+          ].map((x) => (
+            <StaggerItem key={x.title} className="lift group rounded-3xl border bg-card p-7">
+              <span className="grid size-12 place-items-center rounded-2xl bg-gold/15 text-[#8a6416] transition-transform duration-500 group-hover:scale-110"><x.icon className="size-6" /></span>
+              <h3 className="mt-5 text-xl font-semibold">{x.title}</h3>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{x.body}</p>
+              {x.href && <Link href={x.href} className="mt-4 inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline" data-testid="landing-gift">Gift sittings <ArrowRight className="size-3.5 rtl:rotate-180" /></Link>}
+            </StaggerItem>
+          ))}
+        </Stagger>
+      </section>
+
       <GentleWays />
 
       {/* safety */}
@@ -264,10 +344,12 @@ export default function Landing() {
 
       {/* cta */}
       <section className="px-4 pb-20">
-        <motion.div {...fade} className="mx-auto max-w-4xl rounded-[2rem] bg-primary px-8 py-14 text-center text-primary-foreground shadow-xl shadow-primary/20">
-          <h2 className="text-3xl font-semibold md:text-4xl">{t("tagline")}</h2>
-          <p className="mx-auto mt-3 max-w-xl text-primary-foreground/85">It takes about five minutes to start. Your panel usually replies within a day.</p>
-          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+        <motion.div {...fade} className="relative mx-auto max-w-4xl overflow-hidden rounded-[2rem] bg-gradient-to-br from-primary via-[#b4502f] to-[#8a3a22] px-8 py-14 text-center text-primary-foreground shadow-xl shadow-primary/20">
+          <div aria-hidden className="aurora-blob -right-20 -top-24 size-72 bg-white/10" />
+          <div aria-hidden className="aurora-blob aurora-delay -bottom-24 -left-16 size-72 bg-[#f6dd8f]/20" />
+          <h2 className="font-display relative text-4xl font-medium italic md:text-5xl">{t("tagline")}</h2>
+          <p className="relative mx-auto mt-3 max-w-xl text-primary-foreground/85">It takes about five minutes to start. Your panel usually replies within a day.</p>
+          <div className="relative mt-8 flex flex-wrap items-center justify-center gap-3">
             <ButtonLink href={startHref} size="lg" variant="secondary" className="h-12 rounded-full px-7 text-base">
               {t("startCase")} <ArrowRight className="size-4 rtl:rotate-180" />
             </ButtonLink>
